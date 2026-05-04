@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><title>Prime OTT — Plans</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    .plans-wrap{padding:32px;max-width:960px;margin:0 auto;}
+    .plans-hero{text-align:center;margin-bottom:48px;}
+    .plans-hero h1{font-family:'Bebas Neue',sans-serif;font-size:3rem;letter-spacing:4px;margin-bottom:12px;}
+    .plans-hero p{color:var(--muted);font-size:1rem;max-width:480px;margin:0 auto;}
+    .plan-features li{font-size:.9rem;color:var(--text);}
+    .payment-modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:1000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(12px);}
+    .payment-modal.show{display:flex;}
+    .payment-box{background:#0e1820;border:1px solid var(--border);border-radius:20px;padding:40px;width:100%;max-width:460px;position:relative;}
+    .payment-box h2{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:2px;margin-bottom:6px;}
+    .payment-close{position:absolute;top:16px;right:16px;cursor:pointer;font-size:1.2rem;color:var(--muted);}
+    .payment-close:hover{color:var(--red);}
+    .card-brand{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:1.2rem;}
+    .secure-badge{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin-top:16px;justify-content:center;}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><span>PRIME</span> <span style="color:white">OTT</span></div>
+  <div class="nav-section">
+    <a class="nav-item" onclick="Transition.navigateTo('index.html')"><span class="icon">🏠</span> Home</a>
+    <a class="nav-item active"><span class="icon">💎</span> Plans</a>
+    <a class="nav-item" onclick="Transition.navigateTo('settings.html')"><span class="icon">⚙️</span> Settings</a>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="user-pill">
+      <div class="avatar" id="av">U</div>
+      <div class="user-info"><div class="user-name" id="uname">User</div><div class="user-plan" id="uplan">Free</div></div>
+      <div class="logout-btn" onclick="Auth.logout()">⏏</div>
+    </div>
+  </div>
+</aside>
+<main class="main page-enter" id="mainContent">
+<div class="plans-wrap">
+  <div class="plans-hero">
+    <h1>Choose Your Plan</h1>
+    <p>Stream unlimited movies in HD and 4K. Cancel anytime.</p>
+    <div id="currentPlanBadge" style="display:inline-block;margin-top:16px;padding:6px 20px;background:rgba(0,212,232,.1);border:1px solid var(--teal);border-radius:50px;font-size:.85rem;color:var(--teal);"></div>
+  </div>
+
+  <div class="plans-grid" id="plansGrid"></div>
+
+  <div style="margin-top:48px;text-align:center;color:var(--muted);font-size:.85rem;">
+    <p>🔒 Secure payment &nbsp;•&nbsp; Cancel anytime &nbsp;•&nbsp; No hidden charges</p>
+  </div>
+</div>
+<div class="footer-space"></div>
+</main>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="payment-modal" id="paymentModal">
+  <div class="payment-box">
+    <div class="payment-close" onclick="closePayment()">✕</div>
+    <h2>Complete Payment</h2>
+    <div style="color:var(--muted);font-size:.88rem;margin-bottom:28px;" id="paySubtitle">Subscribe to Basic Plan</div>
+
+    <div class="payment-form">
+      <div class="field">
+        <label>Cardholder Name</label>
+        <input type="text" id="cardName" placeholder="Rahul Sharma">
+      </div>
+      <div class="field" style="position:relative;">
+        <label>Card Number</label>
+        <input type="text" id="cardNum" placeholder="1234 5678 9012 3456" maxlength="19" oninput="fmtCard(this)">
+        <span class="card-brand" id="cardBrand">💳</span>
+      </div>
+      <div class="card-row">
+        <div class="field"><label>Expiry</label><input type="text" placeholder="MM / YY" maxlength="7" oninput="fmtExpiry(this)"></div>
+        <div class="field"><label>CVV</label><input type="password" placeholder="•••" maxlength="3"></div>
+      </div>
+      <button class="btn-teal" style="width:100%;padding:14px;margin-top:8px;" onclick="processPayment()">Pay Now</button>
+      <div class="secure-badge">🔒 Secured by SSL &nbsp;•&nbsp; Your data is protected</div>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+if (!Auth.isLoggedIn()) window.location.href='login.html';
+const n=Auth.name(); document.getElementById('uname').textContent=n; document.getElementById('av').textContent=Auth.user().avatar||n.charAt(0).toUpperCase();
+const curPlan=Auth.plan();
+document.getElementById('uplan').textContent=curPlan==='premium'?'👑 Premium':curPlan==='basic'?'✨ Basic':'🎬 Free';
+document.getElementById('currentPlanBadge').textContent=`Current Plan: ${curPlan.toUpperCase()}`;
+
+let selectedPlan=null;
+
+document.getElementById('plansGrid').innerHTML=PLANS.map(p=>`
+  <div class="plan-card${p.popular?' popular':''}${curPlan===p.id?' active':''}">
+    ${p.popular?'<div class="plan-popular-badge">🔥 Most Popular</div>':''}
+    <div class="plan-name" style="color:${p.color}">${p.name}</div>
+    <div class="plan-price">
+      <span class="currency">₹</span>${p.price>0?p.price:'0'}<span class="period"> /${p.period}</span>
+    </div>
+    <ul class="plan-features">${p.features.map(f=>`<li>${f}</li>`).join('')}</ul>
+    <button class="btn-teal" style="width:100%;background:${p.popular?'linear-gradient(135deg,var(--gold),#e6a800)':''};color:${p.popular?'#050a0f':''};"
+      onclick="selectPlan('${p.id}','${p.name}',${p.price})"
+      ${curPlan===p.id?'disabled style="opacity:.5;cursor:default;"':''}>
+      ${curPlan===p.id?'✓ Current Plan':p.cta}
+    </button>
+  </div>
+`).join('');
+
+function selectPlan(id,name,price){
+  if(id==='free'){ Store.set('primePlan','free'); Toast.info('Switched to Free plan'); updateBadge('free'); return; }
+  selectedPlan={id,name,price};
+  document.getElementById('paySubtitle').textContent=`${name} Plan — ₹${price}/month`;
+  document.getElementById('paymentModal').classList.add('show');
+}
+
+function closePayment(){ document.getElementById('paymentModal').classList.remove('show'); }
+
+function fmtCard(el){ let v=el.value.replace(/\D/g,'').substring(0,16); el.value=v.replace(/(.{4})/g,'$1 ').trim(); const b=v[0]==='4'?'💳 Visa':v[0]==='5'?'💳 MC':'💳'; document.getElementById('cardBrand').textContent=b; }
+function fmtExpiry(el){ let v=el.value.replace(/\D/g,''); if(v.length>=2) v=v.substring(0,2)+' / '+v.substring(2,4); el.value=v; }
+
+function processPayment(){
+  const name=document.getElementById('cardName').value.trim();
+  const num=document.getElementById('cardNum').value.replace(/\s/g,'');
+  if(!name||num.length<16){ Toast.error('Please fill all card details'); return; }
+  // Simulate payment
+  document.querySelector('#paymentModal .btn-teal').textContent='Processing...';
+  setTimeout(()=>{
+    Store.set('primePlan', selectedPlan.id);
+    closePayment();
+    Confetti.fire();
+    Toast.success(`🎉 Welcome to ${selectedPlan.name}! Enjoy premium content.`);
+    updateBadge(selectedPlan.id);
+    setTimeout(()=>window.location.reload(),1500);
+  },1800);
+}
+
+function updateBadge(plan){ document.getElementById('currentPlanBadge').textContent=`Current Plan: ${plan.toUpperCase()}`; }
+</script>
+</body>
+</html>

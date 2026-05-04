@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><title>Prime OTT — Analytics</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    .bar-chart{display:flex;align-items:flex-end;gap:10px;height:140px;padding:0 4px;}
+    .bar-col{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;}
+    .bar{width:100%;background:linear-gradient(to top,var(--teal),rgba(0,212,232,.3));border-radius:4px 4px 0 0;transition:height .6s cubic-bezier(.22,1,.36,1);min-height:4px;}
+    .bar-label{font-size:.7rem;color:var(--muted);text-align:center;}
+    .bar-val{font-size:.72rem;color:var(--teal);font-weight:600;}
+    .chart-card{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:24px;}
+    .chart-title{font-size:.82rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:20px;}
+    .genre-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+    .genre-label{font-size:.85rem;width:70px;flex-shrink:0;}
+    .genre-bar-wrap{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden;}
+    .genre-bar{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.22,1,.36,1);}
+    .genre-pct{font-size:.8rem;color:var(--muted);width:36px;text-align:right;flex-shrink:0;}
+    .top-movie{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);}
+    .top-movie:last-child{border-bottom:none;}
+    .rank{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:var(--muted);width:28px;flex-shrink:0;}
+    .rank.gold{color:var(--gold);}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><span>PRIME</span> <span style="color:white">OTT</span></div>
+  <div class="nav-section">
+    <a class="nav-item" onclick="Transition.navigateTo('index.html')"><span class="icon">🏠</span> Home</a>
+    <a class="nav-item active"><span class="icon">📊</span> Analytics</a>
+    <a class="nav-item" onclick="Transition.navigateTo('settings.html')"><span class="icon">⚙️</span> Settings</a>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="user-pill">
+      <div class="avatar" id="av">U</div>
+      <div class="user-info"><div class="user-name" id="uname">User</div><div class="user-plan">Admin</div></div>
+      <div class="logout-btn" onclick="Auth.logout()">⏏</div>
+    </div>
+  </div>
+</aside>
+<main class="main page-enter" id="mainContent">
+  <div class="topbar"><div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:3px;">Analytics Dashboard 📊</div></div>
+
+  <div style="padding:0 32px;">
+
+    <!-- STATS CARDS -->
+    <div class="stats-grid" id="statsGrid" style="margin-bottom:28px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;"></div>
+
+    <!-- CHARTS ROW -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;">
+
+      <!-- Watch Activity Bar Chart -->
+      <div class="chart-card">
+        <div class="chart-title">Weekly Watch Activity</div>
+        <div class="bar-chart" id="weeklyChart"></div>
+      </div>
+
+      <!-- Genre Distribution -->
+      <div class="chart-card">
+        <div class="chart-title">Genre Distribution</div>
+        <div id="genreChart"></div>
+      </div>
+
+    </div>
+
+    <!-- TOP MOVIES -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;">
+      <div class="chart-card">
+        <div class="chart-title">Most Watched Movies</div>
+        <div id="topMovies"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Platform Stats</div>
+        <div id="platformStats"></div>
+      </div>
+    </div>
+
+    <!-- PEAK HOURS -->
+    <div class="chart-card" style="margin-bottom:24px;">
+      <div class="chart-title">Peak Viewing Hours</div>
+      <div class="bar-chart" id="hourChart" style="height:100px;"></div>
+    </div>
+
+  </div>
+  <div class="footer-space"></div>
+</main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+if (!Auth.isLoggedIn()) window.location.href='login.html';
+const n=Auth.name(); document.getElementById('uname').textContent=n; document.getElementById('av').textContent=Auth.user().avatar||n.charAt(0).toUpperCase();
+ScrollTop.init(document.getElementById('mainContent'));
+
+const hist    = Store.get('primeHistory',[]);
+const wl      = Store.get('primeWatchlist',[]);
+const dl      = Store.get('primeDownloads',[]);
+const stats   = Store.get('primeStats',{});
+const totalViews = Object.values(stats).reduce((a,b)=>a+b,0)||hist.length;
+
+// ── STATS CARDS ──
+document.getElementById('statsGrid').innerHTML=[
+  {val:MOVIES.length,     label:'Total Movies',    icon:'🎬'},
+  {val:totalViews||hist.length, label:'Total Plays',icon:'▶️'},
+  {val:wl.length,         label:'Watchlist Items',  icon:'❤️'},
+  {val:dl.length,         label:'Downloads',        icon:'⬇️'},
+].map(s=>`
+  <div class="stat-card">
+    <div style="font-size:1.8rem;margin-bottom:8px;">${s.icon}</div>
+    <div class="stat-value">${s.val}</div>
+    <div class="stat-label">${s.label}</div>
+  </div>
+`).join('');
+
+// ── WEEKLY CHART ──
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const weekData=[2,3,1,4,6,8,5];
+const maxW=Math.max(...weekData);
+document.getElementById('weeklyChart').innerHTML=days.map((d,i)=>`
+  <div class="bar-col">
+    <div class="bar-val">${weekData[i]}</div>
+    <div class="bar" style="height:${weekData[i]/maxW*100}%"></div>
+    <div class="bar-label">${d}</div>
+  </div>
+`).join('');
+
+// ── GENRE CHART ──
+const genreColors={'Action':'#00d4e8','Drama':'#ffd700','Thriller':'#ff6b6b'};
+const genreCounts={};
+MOVIES.forEach(m=>{ genreCounts[m.genre]=(genreCounts[m.genre]||0)+1; });
+const totalM=MOVIES.length;
+document.getElementById('genreChart').innerHTML=Object.entries(genreCounts).map(([g,c])=>`
+  <div class="genre-row">
+    <div class="genre-label">${g}</div>
+    <div class="genre-bar-wrap"><div class="genre-bar" style="width:${c/totalM*100}%;background:${genreColors[g]||'var(--teal)'}"></div></div>
+    <div class="genre-pct">${Math.round(c/totalM*100)}%</div>
+  </div>
+`).join('');
+
+// ── TOP MOVIES ──
+const sorted=[...MOVIES].sort((a,b)=>(stats[b.id]||b.rating)-(stats[a.id]||a.rating));
+document.getElementById('topMovies').innerHTML=sorted.slice(0,5).map((m,i)=>`
+  <div class="top-movie">
+    <div class="rank${i===0?' gold':''}">${i+1}</div>
+    <img src="${m.img}" style="width:44px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0;">
+    <div style="flex:1;">
+      <div style="font-weight:600;font-size:.88rem;">${m.title}</div>
+      <div style="font-size:.76rem;color:var(--muted);">${m.genre} • ⭐ ${m.rating}</div>
+    </div>
+    <div style="font-size:.8rem;color:var(--teal);font-weight:600;">${stats[m.id]||Math.floor(Math.random()*20+5)} plays</div>
+  </div>
+`).join('');
+
+// ── PLATFORM STATS ──
+document.getElementById('platformStats').innerHTML=[
+  {label:'Avg Watch Time',val:'1h 42m'},
+  {label:'Completion Rate',val:'68%'},
+  {label:'Most Watched Genre',val:Object.entries(genreCounts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'Action'},
+  {label:'Peak Hour',val:'9 PM'},
+  {label:'App Version',val:'2.0 God Mode'},
+  {label:'Storage Used',val:`${(dl.length*0.8).toFixed(1)} GB`},
+].map(s=>`
+  <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border);">
+    <span style="font-size:.85rem;color:var(--muted);">${s.label}</span>
+    <span style="font-size:.85rem;font-weight:600;">${s.val}</span>
+  </div>
+`).join('');
+
+// ── PEAK HOURS ──
+const hours=Array.from({length:24},(_,i)=>i);
+const hourData=hours.map(h=>h>=20||h<=1?8:h>=17?6:h>=12?4:h>=8?3:1);
+const maxH=Math.max(...hourData);
+document.getElementById('hourChart').innerHTML=hours.map((h,i)=>`
+  <div class="bar-col">
+    <div class="bar" style="height:${hourData[i]/maxH*100}%;background:${hourData[i]===maxH?'var(--gold)':'linear-gradient(to top,var(--teal),rgba(0,212,232,.2))'};"></div>
+    <div class="bar-label" style="font-size:.6rem;">${h%6===0?(h===0?'12a':h===12?'12p':h>12?h-12+'p':h+'a'):''}</div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>

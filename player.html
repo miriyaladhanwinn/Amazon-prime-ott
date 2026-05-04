@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prime OTT — Player</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:#000;overflow:hidden;font-family:'DM Sans',sans-serif;color:#fff;height:100vh;}
+    #videoPlayer{width:100%;height:100vh;object-fit:contain;background:#000;display:block;cursor:none;}
+    body.ctrl-visible #videoPlayer{cursor:default;}
+
+    /* overlay */
+    .player-overlay{position:fixed;inset:0;display:flex;flex-direction:column;opacity:0;transition:opacity .3s;pointer-events:none;}
+    .player-overlay.visible{opacity:1;pointer-events:all;}
+    .overlay-grad{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.7) 0%,transparent 22%),linear-gradient(to top,rgba(0,0,0,.88) 0%,transparent 38%);pointer-events:none;}
+
+    /* top bar */
+    .top-bar{position:relative;z-index:5;display:flex;align-items:center;gap:14px;padding:22px 28px;}
+    .back-btn{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:50px;padding:8px 18px;color:#fff;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.88rem;transition:background .2s;backdrop-filter:blur(8px);}
+    .back-btn:hover{background:rgba(255,255,255,.2);}
+    .now-playing{flex:1;}
+    .np-label{font-size:.62rem;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.45);}
+    .np-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:2px;}
+    .top-actions{display:flex;gap:8px;}
+    .top-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:50px;padding:7px 16px;color:#fff;cursor:pointer;font-size:.82rem;transition:all .2s;backdrop-filter:blur(8px);}
+    .top-btn:hover{background:rgba(255,255,255,.22);}
+
+    /* bottom */
+    .bottom-bar{position:absolute;bottom:0;left:0;right:0;padding:0 28px 28px;z-index:5;}
+
+    /* chapters on progress */
+    .progress-wrap{position:relative;height:4px;background:rgba(255,255,255,.2);border-radius:2px;cursor:pointer;margin-bottom:14px;transition:height .15s;}
+    .progress-wrap:hover{height:7px;}
+    .progress-buffered{position:absolute;top:0;left:0;height:100%;background:rgba(255,255,255,.28);border-radius:2px;pointer-events:none;}
+    .progress-fill{height:100%;background:var(--teal);border-radius:2px;pointer-events:none;position:relative;}
+    .progress-fill::after{content:'';position:absolute;right:-7px;top:50%;transform:translateY(-50%);width:15px;height:15px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px rgba(0,212,232,.6);opacity:0;transition:opacity .2s;}
+    .progress-wrap:hover .progress-fill::after{opacity:1;}
+    .chapter-marker{position:absolute;top:50%;transform:translateY(-50%);width:3px;height:130%;background:rgba(255,255,255,.5);border-radius:2px;pointer-events:none;z-index:2;}
+    .progress-tooltip{position:absolute;bottom:18px;transform:translateX(-50%);background:rgba(0,0,0,.85);border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:4px 10px;font-size:.75rem;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;}
+    .progress-wrap:hover .progress-tooltip{opacity:1;}
+
+    /* controls row */
+    .controls{display:flex;align-items:center;gap:14px;}
+    .ctrl-btn{background:none;border:none;color:#fff;font-size:1.25rem;cursor:pointer;padding:5px;transition:transform .15s,color .15s;opacity:.85;}
+    .ctrl-btn:hover{transform:scale(1.15);opacity:1;color:var(--teal);}
+    .ctrl-btn.play-pause{font-size:1.9rem;}
+    .volume-wrap{display:flex;align-items:center;gap:8px;}
+    .volume-slider{width:80px;height:3px;-webkit-appearance:none;appearance:none;background:rgba(255,255,255,.3);border-radius:2px;cursor:pointer;outline:none;}
+    .volume-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:#fff;border-radius:50%;cursor:pointer;}
+    .time-display{font-size:.84rem;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums;white-space:nowrap;}
+    .right-controls{margin-left:auto;display:flex;gap:6px;align-items:center;}
+    .ctrl-badge{padding:4px 10px;border-radius:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-size:.72rem;font-weight:700;letter-spacing:.5px;cursor:pointer;transition:all .2s;color:#fff;}
+    .ctrl-badge:hover,.ctrl-badge.active{background:rgba(0,212,232,.2);border-color:var(--teal);color:var(--teal);}
+
+    /* popups */
+    .ctrl-popup{position:absolute;bottom:70px;right:28px;background:#0e1820;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 0;min-width:180px;z-index:20;display:none;box-shadow:0 20px 50px rgba(0,0,0,.6);}
+    .ctrl-popup.show{display:block;animation:popIn .2s ease both;}
+    @keyframes popIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+    .popup-title{font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:6px 16px 4px;}
+    .popup-item{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;cursor:pointer;font-size:.88rem;transition:background .15s;}
+    .popup-item:hover{background:rgba(255,255,255,.06);}
+    .popup-item.active{color:var(--teal);}
+    .popup-item .check{color:var(--teal);opacity:0;}
+    .popup-item.active .check{opacity:1;}
+
+    /* skip intro */
+    .skip-intro{position:fixed;bottom:120px;right:36px;z-index:30;background:rgba(0,0,0,.85);border:2px solid rgba(255,255,255,.4);border-radius:8px;padding:12px 24px;font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .2s;display:none;backdrop-filter:blur(8px);}
+    .skip-intro:hover{background:var(--teal);color:#050a0f;border-color:var(--teal);}
+    .skip-intro.show{display:block;animation:fadeIn .3s both;}
+
+    /* next episode */
+    .next-ep-card{position:fixed;bottom:120px;right:36px;z-index:30;background:rgba(8,14,20,.95);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:18px;width:280px;display:none;backdrop-filter:blur(12px);}
+    .next-ep-card.show{display:block;animation:popIn .4s both;}
+    .next-ep-title{font-size:.72rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+    .next-ep-name{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:2px;margin-bottom:12px;}
+    .next-ep-bar{height:3px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden;margin-bottom:12px;}
+    .next-ep-fill{height:100%;background:var(--teal);border-radius:2px;width:0;transition:width .1s linear;}
+    .next-ep-btns{display:flex;gap:8px;}
+    .next-ep-btn{flex:1;padding:9px;border:none;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;transition:all .2s;}
+    .next-ep-btn.play{background:var(--teal);color:#050a0f;}
+    .next-ep-btn.cancel{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.15);}
+
+    /* double-tap seek indicator */
+    .seek-indicator{position:fixed;top:50%;transform:translateY(-50%);pointer-events:none;font-size:2.5rem;opacity:0;transition:opacity .2s;z-index:40;}
+    .seek-indicator.left-ind{left:80px;}
+    .seek-indicator.right-ind{right:80px;}
+    .seek-indicator.show{opacity:1;}
+
+    /* spinner */
+    .spinner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;border:3px solid rgba(255,255,255,.1);border-top-color:var(--teal);border-radius:50%;animation:spin .8s linear infinite;display:none;}
+    .spinner.show{display:block;}
+    @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg);}}
+
+    /* no video fallback */
+    .no-video{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#050a0f;text-align:center;padding:20px;}
+    .no-video h2{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:2px;}
+    .no-video p{color:rgba(255,255,255,.5);max-width:440px;line-height:1.6;}
+    .no-video code{background:rgba(255,255,255,.08);padding:2px 8px;border-radius:4px;font-size:.85rem;}
+
+    /* subtitles */
+    .subtitle-text{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);text-align:center;font-size:1.1rem;font-weight:500;text-shadow:0 2px 6px rgba(0,0,0,.9);background:rgba(0,0,0,.55);padding:6px 14px;border-radius:6px;max-width:70%;pointer-events:none;z-index:35;display:none;}
+
+    /* PiP button */
+    #pipBtn{font-size:1rem;}
+  </style>
+</head>
+<body>
+  <div class="spinner" id="spinner"></div>
+  <div class="no-video" id="noVideo" style="display:none">
+    <div style="font-size:4rem">🎬</div>
+    <h2>Video File Not Found</h2>
+    <p>Place your <code>.mp4</code> files in <code>streaming/videos/</code> and start the streaming server on port 3001.</p>
+    <button class="btn-teal" onclick="history.back()">← Go Back</button>
+  </div>
+
+  <video id="videoPlayer" preload="metadata"></video>
+
+  <div class="subtitle-text" id="subtitleText"></div>
+
+  <!-- SEEK INDICATORS -->
+  <div class="seek-indicator left-ind"  id="seekLeft">⏪ 10s</div>
+  <div class="seek-indicator right-ind" id="seekRight">10s ⏩</div>
+
+  <!-- SKIP INTRO -->
+  <div class="skip-intro" id="skipIntro" onclick="skipIntro()">Skip Intro →</div>
+
+  <!-- NEXT EPISODE -->
+  <div class="next-ep-card" id="nextEpCard">
+    <div class="next-ep-title">Up Next</div>
+    <div class="next-ep-name" id="nextEpName">—</div>
+    <div class="next-ep-bar"><div class="next-ep-fill" id="nextEpFill"></div></div>
+    <div class="next-ep-btns">
+      <button class="next-ep-btn play" onclick="playNext()">▶ Play Now</button>
+      <button class="next-ep-btn cancel" onclick="cancelNext()">✕ Cancel</button>
+    </div>
+  </div>
+
+  <!-- PLAYER OVERLAY -->
+  <div class="player-overlay" id="playerOverlay">
+    <div class="overlay-grad"></div>
+
+    <!-- TOP BAR -->
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()">← Back</button>
+      <div class="now-playing">
+        <div class="np-label">Now Playing</div>
+        <div class="np-title" id="movieTitle">—</div>
+      </div>
+      <div class="top-actions">
+        <button class="top-btn" onclick="addToWatchlist()">❤️ Watchlist</button>
+        <button class="top-btn" onclick="downloadCurrent()">⬇️ Download</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM CONTROLS -->
+    <div class="bottom-bar">
+      <!-- PROGRESS BAR -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-buffered" id="buffered"></div>
+        <div class="progress-fill"    id="progressFill" style="width:0%"></div>
+        <div class="progress-tooltip" id="progressTooltip">0:00</div>
+      </div>
+
+      <!-- CONTROLS ROW -->
+      <div class="controls">
+        <button class="ctrl-btn" onclick="skip(-10)" title="Rewind 10s">⏪</button>
+        <button class="ctrl-btn play-pause" id="playBtn" onclick="togglePlay()">▶</button>
+        <button class="ctrl-btn" onclick="skip(10)"  title="Forward 10s">⏩</button>
+
+        <div class="volume-wrap">
+          <button class="ctrl-btn" id="muteBtn" onclick="toggleMute()" title="Mute">🔊</button>
+          <input class="volume-slider" type="range" id="volSlider" min="0" max="1" step="0.05" value="1" oninput="setVol(this.value)">
+        </div>
+
+        <span class="time-display"><span id="curTime">0:00</span> / <span id="durTime">0:00</span></span>
+
+        <div class="right-controls">
+          <!-- Subtitles -->
+          <div class="ctrl-badge" id="ccBtn" onclick="togglePopup('ccPopup')" title="Subtitles">CC</div>
+          <div class="ctrl-popup" id="ccPopup">
+            <div class="popup-title">Subtitles</div>
+            <div class="popup-item active" onclick="setSubtitle('off',this)"><span>Off</span><span class="check">✓</span></div>
+            <div class="popup-item" onclick="setSubtitle('en',this)"><span>English</span><span class="check">✓</span></div>
+            <div class="popup-item" onclick="setSubtitle('hi',this)"><span>Hindi</span><span class="check">✓</span></div>
+            <div class="popup-item" onclick="setSubtitle('ta',this)"><span>Tamil</span><span class="check">✓</span></div>
+          </div>
+
+          <!-- Quality -->
+          <div class="ctrl-badge active" id="qualityBtn" onclick="togglePopup('qualPopup')">HD</div>
+          <div class="ctrl-popup" id="qualPopup">
+            <div class="popup-title">Quality</div>
+            <div class="popup-item" onclick="setQuality('4K',this)"><span>4K Ultra HD</span><span class="check">✓</span></div>
+            <div class="popup-item active" onclick="setQuality('HD',this)"><span>1080p HD</span><span class="check">✓</span></div>
+            <div class="popup-item" onclick="setQuality('720p',this)"><span>720p</span><span class="check">✓</span></div>
+            <div class="popup-item" onclick="setQuality('480p',this)"><span>480p</span><span class="check">✓</span></div>
+          </div>
+
+          <!-- Speed -->
+          <div class="ctrl-badge" id="speedBtn" onclick="togglePopup('speedPopup')">1x</div>
+          <div class="ctrl-popup" id="speedPopup">
+            <div class="popup-title">Speed</div>
+            <div class="popup-item" onclick="setSpeed(0.5,this)"><span>0.5×</span><span class="check">✓</span></div>
+            <div class="popup-item" onclick="setSpeed(0.75,this)"><span>0.75×</span><span class="check">✓</span></div>
+            <div class="popup-item active" onclick="setSpeed(1,this)"><span>Normal</span><span class="check">✓</span></div>
+            <div class="popup-item" onclick="setSpeed(1.25,this)"><span>1.25×</span><span class="check">✓</span></div>
+            <div class="popup-item" onclick="setSpeed(1.5,this)"><span>1.5×</span><span class="check">✓</span></div>
+            <div class="popup-item" onclick="setSpeed(2,this)"><span>2×</span><span class="check">✓</span></div>
+          </div>
+
+          <button class="ctrl-btn" id="pipBtn" onclick="togglePiP()" title="Picture in Picture">⧉</button>
+          <button class="ctrl-btn" onclick="toggleFullscreen()" title="Fullscreen (F)">⛶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    if (!Auth.isLoggedIn()) window.location.href='login.html';
+
+    const video    = document.getElementById('videoPlayer');
+    const overlay  = document.getElementById('playerOverlay');
+    const playBtn  = document.getElementById('playBtn');
+    const progFill = document.getElementById('progressFill');
+    const progBuf  = document.getElementById('buffered');
+    let hideTimer, currentMovie=null, nextTimer=null, subtitleTimer=null;
+    let subtitleMode='off';
+
+    // ── FAKE SUBTITLE DATA ──
+    const SUBTITLES = {
+      en: [{s:2,e:6,t:"In the mountains of Kolar..."},{s:8,e:13,t:"The gold never ends."},{s:15,e:20,t:"Rocky - the name they fear."},{s:25,e:30,t:"Power is not given. It is taken."}],
+      hi: [{s:2,e:6,t:"कोलार के पहाड़ों में..."},{s:8,e:13,t:"सोना कभी नहीं ख़त्म होता।"},{s:15,e:20,t:"रॉकी — वो नाम जो सबको डराता है।"}],
+      ta: [{s:2,e:6,t:"கோலாரின் மலைகளில்..."},{s:8,e:13,t:"தங்கம் ஒருபோதும் முடியாது."},{s:15,e:20,t:"ராக்கி - அவர்கள் பயப்படும் பெயர்."}],
+    };
+
+    // ── LOAD MOVIE ──
+    window.onload = function() {
+      currentMovie = Store.get('primeCurrentMovie');
+      if (!currentMovie) { document.getElementById('noVideo').style.display='flex'; video.style.display='none'; return; }
+      document.getElementById('movieTitle').textContent = currentMovie.title.toUpperCase();
+      document.title = 'Prime OTT — '+currentMovie.title;
+
+      // Restore progress
+      const hist = Store.get('primeHistory',[]);
+      const entry = hist.find(h=>h.id===currentMovie.id);
+      const resumeAt = entry?.resumeTime || 0;
+
+      video.src = `http://localhost:3001/video/${currentMovie.video}`;
+      video.onerror = () => { video.src=`videos/${currentMovie.video}`; video.onerror=()=>{ document.getElementById('noVideo').style.display='flex'; video.style.display='none'; }; video.load(); };
+      video.load();
+
+      if (resumeAt > 30) {
+        video.addEventListener('loadedmetadata', () => { video.currentTime = resumeAt; }, {once:true});
+      }
+
+      renderChapters();
+      showOverlay();
+    };
+
+    // ── CHAPTERS ──
+    function renderChapters() {
+      if (!currentMovie?.chapters) return;
+      const wrap = document.getElementById('progressWrap');
+      currentMovie.chapters.forEach(ch => {
+        const marker = document.createElement('div');
+        marker.className = 'chapter-marker';
+        marker.style.left = '0%'; // updated on metadata
+        marker.dataset.time = ch.time;
+        marker.title = ch.label;
+        wrap.appendChild(marker);
+      });
+    }
+
+    video.addEventListener('loadedmetadata', () => {
+      document.getElementById('durTime').textContent = fmt(video.duration);
+      document.querySelectorAll('.chapter-marker').forEach(m => {
+        m.style.left = (m.dataset.time / video.duration * 100) + '%';
+      });
+      video.play().catch(()=>{});
+    });
+
+    // ── PROGRESS ──
+    video.addEventListener('timeupdate', () => {
+      if (!video.duration) return;
+      const pct = video.currentTime / video.duration * 100;
+      progFill.style.width = pct+'%';
+      document.getElementById('curTime').textContent = fmt(video.currentTime);
+
+      // Skip intro window (0:20 – 1:30)
+      const t = video.currentTime;
+      document.getElementById('skipIntro').classList.toggle('show', t>20 && t<90);
+
+      // Next episode (last 30 seconds)
+      if (video.duration > 0 && t >= video.duration - 30 && !nextTimer) {
+        showNextEpisode();
+      }
+
+      // Subtitles
+      if (subtitleMode !== 'off') renderSubtitle(t);
+
+      // Save progress
+      if (currentMovie) {
+        let hist = Store.get('primeHistory',[]);
+        const idx = hist.findIndex(h=>h.id===currentMovie.id);
+        if (idx>=0) { hist[idx].progress=Math.floor(pct); hist[idx].resumeTime=Math.floor(t); Store.set('primeHistory',hist); }
+      }
+    });
+
+    video.addEventListener('progress', () => {
+      if (video.buffered.length>0 && video.duration) {
+        progBuf.style.width = (video.buffered.end(video.buffered.length-1)/video.duration*100)+'%';
+      }
+    });
+
+    video.addEventListener('waiting',  () => document.getElementById('spinner').classList.add('show'));
+    video.addEventListener('playing',  () => document.getElementById('spinner').classList.remove('show'));
+    video.addEventListener('play',     () => { playBtn.textContent='⏸'; });
+    video.addEventListener('pause',    () => { playBtn.textContent='▶'; clearTimeout(hideTimer); overlay.classList.add('visible'); });
+    video.addEventListener('ended',    () => { showNextEpisode(); });
+
+    // Progress bar click + hover tooltip
+    const progWrap = document.getElementById('progressWrap');
+    const tooltip  = document.getElementById('progressTooltip');
+    progWrap.addEventListener('click', e => {
+      const r = progWrap.getBoundingClientRect();
+      video.currentTime = ((e.clientX-r.left)/r.width) * video.duration;
+    });
+    progWrap.addEventListener('mousemove', e => {
+      const r   = progWrap.getBoundingClientRect();
+      const pct = (e.clientX-r.left)/r.width;
+      const t   = pct * video.duration;
+      tooltip.textContent = fmt(t);
+      tooltip.style.left  = (pct*100)+'%';
+      // Find nearest chapter
+      if (currentMovie?.chapters) {
+        const ch = [...currentMovie.chapters].reverse().find(c=>c.time<=t);
+        if (ch) tooltip.textContent = `${fmt(t)} — ${ch.label}`;
+      }
+    });
+
+    // ── CONTROLS ──
+    function showOverlay() {
+      overlay.classList.add('visible');
+      document.body.classList.add('ctrl-visible');
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(()=>{ if(!video.paused){overlay.classList.remove('visible');document.body.classList.remove('ctrl-visible');} }, 3500);
+    }
+    document.addEventListener('mousemove', showOverlay);
+
+    function togglePlay() { video.paused ? video.play() : video.pause(); }
+    function skip(s) {
+      video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime+s));
+      const id = s<0 ? 'seekLeft' : 'seekRight';
+      const el = document.getElementById(id);
+      el.classList.add('show');
+      setTimeout(()=>el.classList.remove('show'),600);
+    }
+    function setVol(v)    { video.volume=v; updateMuteBtn(v); }
+    function toggleMute() { video.muted=!video.muted; document.getElementById('volSlider').value=video.muted?0:video.volume; updateMuteBtn(video.muted?0:video.volume); }
+    function updateMuteBtn(v) { document.getElementById('muteBtn').textContent=v>0.5?'🔊':v>0?'🔉':'🔇'; }
+    function toggleFullscreen() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    async function togglePiP() { try { video===document.pictureInPictureElement ? await document.exitPictureInPicture() : await video.requestPictureInPicture(); } catch(e){ Toast.warn('PiP not supported in this browser'); } }
+
+    // Popups
+    function togglePopup(id) {
+      document.querySelectorAll('.ctrl-popup').forEach(p=>{ if(p.id!==id) p.classList.remove('show'); });
+      document.getElementById(id).classList.toggle('show');
+    }
+    document.addEventListener('click', e => { if(!e.target.closest('.ctrl-badge')&&!e.target.closest('.ctrl-popup')) document.querySelectorAll('.ctrl-popup').forEach(p=>p.classList.remove('show')); });
+
+    function setPopupActive(popupId, el) {
+      document.querySelectorAll(`#${popupId} .popup-item`).forEach(i=>i.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById(popupId).classList.remove('show');
+    }
+
+    function setQuality(q, el) { setPopupActive('qualPopup',el); document.getElementById('qualityBtn').textContent=q; Toast.info(`Quality set to ${q}`); }
+    function setSpeed(s, el)   { video.playbackRate=s; setPopupActive('speedPopup',el); document.getElementById('speedBtn').textContent=s===1?'1×':s+'×'; }
+    function setSubtitle(lang, el) { subtitleMode=lang; setPopupActive('ccPopup',el); document.getElementById('ccBtn').classList.toggle('active',lang!=='off'); if(lang==='off'){document.getElementById('subtitleText').style.display='none';} Toast.info(lang==='off'?'Subtitles off':`Subtitles: ${lang.toUpperCase()}`); }
+
+    // ── SUBTITLES ──
+    function renderSubtitle(t) {
+      const subs = SUBTITLES[subtitleMode];
+      if (!subs) return;
+      const sub = subs.find(s=>t>=s.s && t<=s.e);
+      const el = document.getElementById('subtitleText');
+      if (sub) { el.textContent=sub.t; el.style.display='block'; }
+      else      { el.style.display='none'; }
+    }
+
+    // ── SKIP INTRO ──
+    function skipIntro() { video.currentTime=95; document.getElementById('skipIntro').classList.remove('show'); Toast.info('Intro skipped'); }
+
+    // ── NEXT EPISODE ──
+    let nextCountdown=10, nextInterval;
+    function showNextEpisode() {
+      const allMovies = MOVIES;
+      const curIdx    = allMovies.findIndex(m=>m.id===currentMovie.id);
+      const next      = allMovies[(curIdx+1)%allMovies.length];
+      document.getElementById('nextEpName').textContent = next.title.toUpperCase();
+      document.getElementById('nextEpCard').classList.add('show');
+      nextCountdown=10;
+      nextInterval = setInterval(()=>{
+        nextCountdown--;
+        document.getElementById('nextEpFill').style.width = ((10-nextCountdown)/10*100)+'%';
+        if(nextCountdown<=0){ clearInterval(nextInterval); playNext(); }
+      },1000);
+    }
+    function playNext() {
+      clearInterval(nextInterval);
+      document.getElementById('nextEpCard').classList.remove('show');
+      const allMovies=MOVIES; const ci=allMovies.findIndex(m=>m.id===currentMovie.id);
+      const next=allMovies[(ci+1)%allMovies.length];
+      Store.set('primeCurrentMovie',next);
+      window.location.reload();
+    }
+    function cancelNext() { clearInterval(nextInterval); document.getElementById('nextEpCard').classList.remove('show'); nextTimer=1; }
+
+    // ── WATCHLIST / DOWNLOAD ──
+    function addToWatchlist() {
+      if (!currentMovie) return;
+      let wl=Store.get('primeWatchlist',[]); if(wl.find(m=>m.id===currentMovie.id)){Toast.warn('Already in watchlist');return;}
+      wl.push(currentMovie); Store.set('primeWatchlist',wl); Toast.success('❤️ Added to watchlist');
+    }
+    function downloadCurrent() {
+      if (!currentMovie) return;
+      let dl=Store.get('primeDownloads',[]); if(dl.find(d=>d.id===currentMovie.id)){Toast.warn('Already downloaded');return;}
+      dl.push({...currentMovie,downloadedAt:new Date().toISOString()}); Store.set('primeDownloads',dl); Toast.success('⬇️ Saved for offline viewing');
+    }
+
+    // ── KEYBOARD ──
+    document.addEventListener('keydown', e=>{
+      if(e.target.tagName==='INPUT') return;
+      if(e.code==='Space'){e.preventDefault();togglePlay();}
+      if(e.code==='ArrowRight') skip(10);
+      if(e.code==='ArrowLeft')  skip(-10);
+      if(e.code==='ArrowUp')  { video.volume=Math.min(1,video.volume+.1); document.getElementById('volSlider').value=video.volume; updateMuteBtn(video.volume); }
+      if(e.code==='ArrowDown'){ video.volume=Math.max(0,video.volume-.1); document.getElementById('volSlider').value=video.volume; updateMuteBtn(video.volume); }
+      if(e.key==='f'||e.key==='F') toggleFullscreen();
+      if(e.key==='m'||e.key==='M') toggleMute();
+      if(e.key==='p'||e.key==='P') togglePiP();
+    });
+
+    // Double-tap to seek (touch)
+    let lastTap=0;
+    video.addEventListener('touchend',e=>{
+      const now=Date.now(); const x=e.changedTouches[0].clientX; const mid=window.innerWidth/2;
+      if(now-lastTap<300){ skip(x<mid?-10:10); }
+      lastTap=now;
+    });
+
+    video.addEventListener('click', togglePlay);
+
+    function goBack() { Transition?.navigateTo('index.html') || (window.location.href='index.html'); }
+
+    function fmt(s) {
+      if(!s||isNaN(s)) return '0:00';
+      const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=Math.floor(s%60);
+      return h>0?`${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`:`${m}:${String(sec).padStart(2,'0')}`;
+    }
+  </script>
+</body>
+</html>

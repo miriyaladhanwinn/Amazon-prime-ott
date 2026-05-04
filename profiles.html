@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><title>Prime OTT — Profiles</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg);}
+    .profiles-wrap{text-align:center;max-width:700px;width:100%;padding:40px 20px;}
+    .profiles-wrap h1{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;letter-spacing:4px;margin-bottom:8px;}
+    .profiles-wrap p{color:var(--muted);margin-bottom:48px;}
+    .profile-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;margin-bottom:40px;}
+    .profile-card{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:12px;transition:transform .2s;}
+    .profile-card:hover{transform:translateY(-6px);}
+    .profile-av{width:88px;height:88px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;border:3px solid transparent;transition:border-color .2s;}
+    .profile-card:hover .profile-av,.profile-card.active .profile-av{border-color:var(--teal);}
+    .profile-name{font-size:.92rem;font-weight:500;}
+    .add-profile-btn{width:88px;height:88px;border-radius:14px;background:rgba(255,255,255,.05);border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:2.2rem;color:var(--muted);cursor:pointer;transition:all .2s;}
+    .add-profile-btn:hover{border-color:var(--teal);color:var(--teal);}
+    .profile-edit{position:absolute;inset:0;background:rgba(0,0,0,.6);border-radius:14px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;font-size:1.2rem;}
+    .profile-card:hover .profile-edit{opacity:1;}
+  </style>
+</head>
+<body>
+<div class="profiles-wrap page-enter">
+  <h1>Who's Watching?</h1>
+  <p>Select a profile to personalize your experience</p>
+  <div class="profile-grid" id="profileGrid"></div>
+  <button class="btn-ghost" onclick="Transition.navigateTo('index.html')">← Back to Home</button>
+</div>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+if (!Auth.isLoggedIn()) window.location.href='login.html';
+
+const AVATARS_BG=[
+  'linear-gradient(135deg,#00d4e8,#0099b8)',
+  'linear-gradient(135deg,#ff6b6b,#c0392b)',
+  'linear-gradient(135deg,#ffd700,#f39c12)',
+  'linear-gradient(135deg,#a855f7,#7c3aed)',
+  'linear-gradient(135deg,#00c853,#1b5e20)',
+];
+
+function loadProfiles(){
+  let profiles=Store.get('primeProfiles',[]);
+  const user=Auth.user();
+  if(!profiles.length){
+    profiles=[{id:1,name:user.name?.split(' ')[0]||'Me',avatar:user.avatar||'🎬',bg:AVATARS_BG[0],isMain:true},{id:2,name:'Kids',avatar:'🦁',bg:AVATARS_BG[2],isMain:false}];
+    Store.set('primeProfiles',profiles);
+  }
+  const curId=Store.get('primeActiveProfile',1);
+  const grid=document.getElementById('profileGrid');
+  grid.innerHTML=profiles.map(p=>`
+    <div class="profile-card${p.id===curId?' active':''}" onclick="switchProfile(${p.id},'${p.name}')">
+      <div style="position:relative;">
+        <div class="profile-av" style="background:${p.bg};">${p.avatar}</div>
+        <div class="profile-edit">✏️</div>
+      </div>
+      <div class="profile-name">${p.name}</div>
+      ${p.isMain?'<div style="font-size:.7rem;color:var(--teal);">Main</div>':''}
+    </div>
+  `).join('')+`
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer;" onclick="addProfile()">
+      <div class="add-profile-btn">+</div>
+      <div style="font-size:.92rem;font-weight:500;color:var(--muted);">Add Profile</div>
+    </div>`;
+}
+
+function switchProfile(id,name){
+  Store.set('primeActiveProfile',id);
+  Store.set('primeUserName',name);
+  Toast.success(`Switched to ${name}`);
+  setTimeout(()=>Transition.navigateTo('index.html'),700);
+}
+
+function addProfile(){
+  const name=prompt('Enter profile name:'); if(!name) return;
+  const avatarChoice=prompt('Choose avatar emoji (or leave blank for default):') || '🎬';
+  let profiles=Store.get('primeProfiles',[]);
+  const newId=Date.now();
+  profiles.push({id:newId,name,avatar:avatarChoice,bg:AVATARS_BG[profiles.length%AVATARS_BG.length],isMain:false});
+  Store.set('primeProfiles',profiles);
+  Toast.success(`Profile "${name}" created!`);
+  loadProfiles();
+}
+loadProfiles();
+</script>
+</body>
+</html>

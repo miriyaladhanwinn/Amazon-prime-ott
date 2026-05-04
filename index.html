@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prime OTT — Home</title>
+  <link rel="stylesheet" href="css/global.css">
+</head>
+<body>
+<div class="app-shell">
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span>PRIME</span> <span style="color:white">OTT</span>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Menu</div>
+    <a class="nav-item active" id="nav-home" onclick="showView('home')"><span class="icon">🏠</span> Home</a>
+    <a class="nav-item" id="nav-search" onclick="focusSearch()"><span class="icon">🔍</span> Search</a>
+    <a class="nav-item" onclick="Transition.navigateTo('watchlist.html')"><span class="icon">❤️</span> Watchlist <span class="badge-count" id="wlCount">0</span></a>
+    <a class="nav-item" onclick="Transition.navigateTo('history.html')"><span class="icon">🕐</span> History</a>
+    <a class="nav-item" onclick="Transition.navigateTo('downloads.html')"><span class="icon">⬇️</span> Downloads</a>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Categories</div>
+    <a class="nav-item" id="nav-action"   data-genre="Action"   onclick="filterGenre('Action')">  <span class="icon">💥</span> Action</a>
+    <a class="nav-item" id="nav-drama"    data-genre="Drama"    onclick="filterGenre('Drama')">   <span class="icon">🎭</span> Drama</a>
+    <a class="nav-item" id="nav-thriller" data-genre="Thriller" onclick="filterGenre('Thriller')"><span class="icon">🔥</span> Thriller</a>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Account</div>
+    <a class="nav-item" onclick="Transition.navigateTo('plans.html')"><span class="icon">💎</span> Plans</a>
+    <a class="nav-item" onclick="Transition.navigateTo('settings.html')"><span class="icon">⚙️</span> Settings</a>
+    <a class="nav-item" onclick="Transition.navigateTo('admin.html')"><span class="icon">📊</span> Analytics</a>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="user-pill" onclick="Transition.navigateTo('profiles.html')">
+      <div class="avatar" id="sidebarAvatar">U</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebarName">User</div>
+        <div class="user-plan" id="sidebarPlan">Free</div>
+      </div>
+      <div class="logout-btn" title="Logout" onclick="event.stopPropagation();Auth.logout()">⏏</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══════════ MAIN ══════════ -->
+<main class="main" id="mainContent">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="search-wrap" id="searchWrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search movies, genres, actors..."
+        oninput="liveSearch(this.value)" onfocus="showSearchDropdown()" onblur="hideSearchDropdown()">
+      <div class="search-dropdown" id="searchDropdown"></div>
+    </div>
+    <div class="topbar-right">
+      <div class="icon-btn" title="Notifications" onclick="toggleNotifCenter()">
+        🔔<div class="badge" id="notifBadge">3</div>
+      </div>
+      <div class="icon-btn" title="Toggle Theme" onclick="Theme.toggle()">🌙</div>
+      <div class="icon-btn" title="Shortcuts (?)" onclick="Shortcuts.showHelp()">⌨️</div>
+    </div>
+  </div>
+
+  <!-- ══ HERO BANNER ══ -->
+  <div class="hero" id="heroSection">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-badge" id="heroBadge">🔥 Now Trending</div>
+      <div class="hero-title" id="heroTitle">KGF CHAPTER 2</div>
+      <div class="hero-meta" id="heroMeta"></div>
+      <div class="hero-desc"  id="heroDesc"></div>
+      <div class="hero-actions">
+        <button class="btn-play" onclick="playHero()">▶ Play Now</button>
+        <button class="btn-ghost" onclick="openModal(MOVIES[HERO_MOVIES[heroIdx]])">ℹ More Info</button>
+        <button class="btn-ghost" onclick="addHeroToWatchlist()">＋ Watchlist</button>
+      </div>
+    </div>
+    <div class="hero-dots" id="heroDots"></div>
+  </div>
+
+  <!-- ══ HOME SECTIONS ══ -->
+  <div id="homeView">
+
+    <!-- FILTER BAR -->
+    <div class="filter-bar" id="filterBar">
+      <div class="filter-pill active" data-fgenre="All" onclick="applyFilter('genre','All',this)">All</div>
+      <div class="filter-pill" data-fgenre="Action" onclick="applyFilter('genre','Action',this)">Action</div>
+      <div class="filter-pill" data-fgenre="Drama" onclick="applyFilter('genre','Drama',this)">Drama</div>
+      <div class="filter-pill" data-fgenre="Thriller" onclick="applyFilter('genre','Thriller',this)">Thriller</div>
+      <div class="filter-pill">
+        <select id="langFilter" onchange="applyFilter('lang',this.value)">
+          <option value="All">🌐 Language</option>
+          <option value="Hindi">Hindi</option>
+          <option value="Tamil">Tamil</option>
+          <option value="Telugu">Telugu</option>
+          <option value="Kannada">Kannada</option>
+        </select>
+      </div>
+      <div class="filter-pill">
+        <select id="yearFilter" onchange="applyFilter('year',this.value)">
+          <option value="All">📅 Year</option>
+          <option value="2023">2023</option>
+          <option value="2022">2022</option>
+          <option value="2021">2021</option>
+        </select>
+      </div>
+      <div class="sort-bar">
+        <div class="sort-btn active" onclick="applySort('rating',this)">⭐ Rating</div>
+        <div class="sort-btn" onclick="applySort('year',this)">📅 Year</div>
+        <div class="sort-btn" onclick="applySort('title',this)">🔤 A–Z</div>
+      </div>
+    </div>
+
+    <!-- CONTINUE WATCHING -->
+    <div class="section" id="continueSection" style="display:none">
+      <div class="section-header">
+        <div><div class="section-title">Continue Watching</div></div>
+        <div class="see-all" onclick="Transition.navigateTo('history.html')">View All →</div>
+      </div>
+      <div class="row-wrap">
+        <div class="row-arrow left" onclick="scrollRow('continueRow',-1)">‹</div>
+        <div class="movie-row" id="continueRow"></div>
+        <div class="row-arrow right" onclick="scrollRow('continueRow',1)">›</div>
+      </div>
+    </div>
+
+    <!-- TOP 10 -->
+    <div class="section">
+      <div class="section-header">
+        <div><div class="section-title">Top 10 in India 🇮🇳</div></div>
+      </div>
+      <div class="row-wrap">
+        <div class="row-arrow left" onclick="scrollRow('top10Row',-1)">‹</div>
+        <div class="movie-row" id="top10Row"></div>
+        <div class="row-arrow right" onclick="scrollRow('top10Row',1)">›</div>
+      </div>
+    </div>
+
+    <!-- TRENDING -->
+    <div class="section" id="trendingSection">
+      <div class="section-header">
+        <div><div class="section-title">Trending Now</div><div class="section-sub" id="trendingCount"></div></div>
+        <div class="see-all" onclick="showView('all')">See All →</div>
+      </div>
+      <div class="row-wrap">
+        <div class="row-arrow left" onclick="scrollRow('trendingRow',-1)">‹</div>
+        <div class="movie-row" id="trendingRow"></div>
+        <div class="row-arrow right" onclick="scrollRow('trendingRow',1)">›</div>
+      </div>
+    </div>
+
+    <!-- NEW RELEASES -->
+    <div class="section" id="newSection">
+      <div class="section-header">
+        <div class="section-title">🆕 New Releases</div>
+      </div>
+      <div class="row-wrap">
+        <div class="row-arrow left" onclick="scrollRow('newRow',-1)">‹</div>
+        <div class="movie-row" id="newRow"></div>
+        <div class="row-arrow right" onclick="scrollRow('newRow',1)">›</div>
+      </div>
+    </div>
+
+    <!-- MOOD ROWS -->
+    <div class="section">
+      <div class="section-header"><div class="section-title">🎬 Edge-of-Seat Thrillers</div></div>
+      <div class="row-wrap">
+        <div class="row-arrow left" onclick="scrollRow('thrillerRow',-1)">‹</div>
+        <div class="movie-row" id="thrillerRow"></div>
+        <div class="row-arrow right" onclick="scrollRow('thrillerRow',1)">›</div>
+      </div>
+    </div>
+
+    <!-- FEATURED WIDE -->
+    <div class="section">
+      <div class="section-header"><div class="section-title">⭐ Featured Films</div></div>
+      <div class="row-wrap">
+        <div class="row-arrow left" onclick="scrollRow('featuredRow',-1)">‹</div>
+        <div class="movie-row" id="featuredRow"></div>
+        <div class="row-arrow right" onclick="scrollRow('featuredRow',1)">›</div>
+      </div>
+    </div>
+
+    <!-- TOP PICKS AI -->
+    <div class="section">
+      <div class="section-header">
+        <div><div class="section-title">🤖 AI Picks For You</div><div class="section-sub">Based on your watch history</div></div>
+      </div>
+      <div class="row-wrap">
+        <div class="row-arrow left" onclick="scrollRow('aiRow',-1)">‹</div>
+        <div class="movie-row" id="aiRow"></div>
+        <div class="row-arrow right" onclick="scrollRow('aiRow',1)">›</div>
+      </div>
+    </div>
+
+    <div class="footer-space"></div>
+  </div><!-- #homeView -->
+
+  <!-- ══ GENRE / FILTER VIEW ══ -->
+  <div id="filterView" style="display:none">
+    <div class="section">
+      <div class="section-header">
+        <div><div class="section-title" id="filterViewTitle">Action Movies</div><div class="section-sub" id="filterViewCount"></div></div>
+        <div class="see-all" onclick="showView('home')">← Back</div>
+      </div>
+    </div>
+    <div class="movie-grid" id="filterViewGrid"></div>
+    <div class="footer-space"></div>
+  </div>
+
+  <!-- ══ ALL MOVIES VIEW ══ -->
+  <div id="allView" style="display:none">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">All Movies</div>
+        <div class="see-all" onclick="showView('home')">← Back</div>
+      </div>
+    </div>
+    <div class="movie-grid" id="allViewGrid"></div>
+    <div class="footer-space"></div>
+  </div>
+
+  <!-- ══ SEARCH RESULTS ══ -->
+  <div id="searchView" style="display:none">
+    <div class="section">
+      <div class="section-header">
+        <div><div class="section-title" id="searchViewTitle">Results</div><div class="section-sub" id="searchViewCount"></div></div>
+        <div class="see-all" onclick="showView('home')">← Back</div>
+      </div>
+    </div>
+    <div class="movie-grid" id="searchViewGrid"></div>
+    <div id="searchEmpty" class="empty-state" style="display:none">
+      <svg width="80" height="80" viewBox="0 0 80 80" fill="none"><circle cx="35" cy="35" r="22" stroke="#00d4e8" stroke-width="3"/><line x1="51" y1="51" x2="68" y2="68" stroke="#00d4e8" stroke-width="3" stroke-linecap="round"/></svg>
+      <h2>No Results Found</h2>
+      <p>Try a different search term or browse by genre</p>
+    </div>
+    <div class="footer-space"></div>
+  </div>
+
+</main><!-- .main -->
+</div><!-- .app-shell -->
+
+<!-- ══ NOTIFICATION CENTER ══ -->
+<div class="notif-center" id="notifCenter">
+  <div class="notif-center-header">
+    <h3>🔔 Notifications</h3>
+    <span style="font-size:0.8rem;color:var(--teal);cursor:pointer;" onclick="markAllRead()">Mark all read</span>
+  </div>
+  <div id="notifList"></div>
+</div>
+
+<!-- ══ MOVIE DETAIL MODAL ══ -->
+<div class="modal-backdrop" id="movieModal" style="display:none" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <div style="position:relative;">
+      <img class="modal-hero" id="modalImg" src="" alt="">
+      <div class="modal-hero-overlay"></div>
+      <div class="modal-close" onclick="closeModal(true)">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-meta" id="modalMeta"></div>
+      <div class="modal-desc" id="modalDesc"></div>
+      <div class="modal-cast" id="modalCast"></div>
+      <div style="margin-bottom:20px;">
+        <div style="font-size:0.8rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Your Rating</div>
+        <div class="user-rating" id="userRating"></div>
+      </div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+// ── AUTH GUARD ──
+if (!Auth.isLoggedIn()) window.location.href = 'login.html';
+
+// ── INIT USER ──
+const name = Auth.name();
+const user = Auth.user();
+const plan = Auth.plan();
+document.getElementById('sidebarName').textContent = name;
+document.getElementById('sidebarAvatar').textContent = user.avatar || name.charAt(0).toUpperCase();
+const planEl = document.getElementById('sidebarPlan');
+if (plan === 'premium') { planEl.textContent = '👑 Premium'; planEl.classList.add('premium'); }
+else if (plan === 'basic') { planEl.textContent = '✨ Basic'; }
+else { planEl.textContent = '🎬 Free'; }
+
+// Scroll to top button
+ScrollTop.init(document.getElementById('mainContent'));
+
+// ── KEYBOARD SHORTCUTS ──
+Shortcuts.register('?', 'Show shortcuts', () => Shortcuts.showHelp());
+Shortcuts.register('h', 'Go Home', () => showView('home'));
+Shortcuts.register('/', 'Focus Search', e => { e.preventDefault(); focusSearch(); });
+
+// ── WATCHLIST COUNT ──
+function updateWlCount() {
+  const wl = Store.get('primeWatchlist', []);
+  document.getElementById('wlCount').textContent = wl.length;
+}
+updateWlCount();
+
+// ── NOTIFICATIONS ──
+const NOTIFS = [
+  { id:1, text:'<strong>Jailer</strong> is now available in 4K Ultra HD', time:'2 min ago', unread:true },
+  { id:2, text:'<strong>Pushpa 2</strong> coming soon — add to watchlist', time:'1 hr ago', unread:true },
+  { id:3, text:'Your watchlist has been updated successfully', time:'3 hrs ago', unread:true },
+  { id:4, text:'New movies added this week — check Trending', time:'Yesterday', unread:false },
+];
+let notifUnread = NOTIFS.filter(n=>n.unread).length;
+
+function renderNotifs() {
+  document.getElementById('notifBadge').textContent = notifUnread;
+  document.getElementById('notifBadge').style.display = notifUnread ? 'flex' : 'none';
+  document.getElementById('notifList').innerHTML = NOTIFS.map(n=>`
+    <div class="notif-item${n.unread?' unread':''}">
+      ${n.unread?'<div class="notif-dot"></div>':'<div style="width:8px;flex-shrink:0;"></div>'}
+      <div class="notif-item-body"><p>${n.text}</p><div class="time">${n.time}</div></div>
+    </div>
+  `).join('');
+}
+renderNotifs();
+
+function toggleNotifCenter() {
+  document.getElementById('notifCenter').classList.toggle('show');
+}
+function markAllRead() {
+  NOTIFS.forEach(n=>n.unread=false);
+  notifUnread=0;
+  renderNotifs();
+  Toast.success('All notifications marked as read');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#notifCenter') && !e.target.closest('.icon-btn')) {
+    document.getElementById('notifCenter').classList.remove('show');
+  }
+});
+
+// ── HERO ──
+const HERO_MOVIES = [0, 1, 5, 2];
+let heroIdx = 0;
+let heroTimer;
+
+function initHero() {
+  const hero = document.getElementById('heroSection');
+  const dots = document.getElementById('heroDots');
+
+  HERO_MOVIES.forEach((mi, i) => {
+    const slide = document.createElement('div');
+    slide.className = 'hero-slide' + (i===0?' active':'');
+    slide.style.backgroundImage = `url('${MOVIES[mi].img}')`;
+    hero.insertBefore(slide, hero.firstChild);
+
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i===0?' active':'');
+    dot.onclick = () => goHero(i);
+    dots.appendChild(dot);
+  });
+
+  updateHeroContent();
+  heroTimer = setInterval(() => goHero((heroIdx+1) % HERO_MOVIES.length), 7000);
+}
+
+function goHero(idx) {
+  document.querySelectorAll('.hero-slide').forEach((s,i)=>s.classList.toggle('active',i===idx));
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===idx));
+  heroIdx = idx;
+  updateHeroContent();
+}
+
+function updateHeroContent() {
+  const m = MOVIES[HERO_MOVIES[heroIdx]];
+  document.getElementById('heroTitle').textContent = m.title.toUpperCase();
+  document.getElementById('heroDesc').textContent  = m.desc;
+  document.getElementById('heroBadge').textContent = m.badge || '🎬 Now Streaming';
+  document.getElementById('heroMeta').innerHTML = `
+    <span class="rating">⭐ ${m.rating}</span>
+    <span>${m.year}</span><span>•</span>
+    <span>${m.genre}</span><span>•</span>
+    <span>${m.duration}</span>
+    <span class="lang-tag">${m.language}</span>
+    ${m.premium ? '<span class="lang-tag" style="background:rgba(255,215,0,0.15);color:var(--gold);">👑 Premium</span>' : ''}
+  `;
+}
+
+function playHero()             { playVideo(MOVIES[HERO_MOVIES[heroIdx]]); }
+function addHeroToWatchlist()   { addToWatchlist(MOVIES[HERO_MOVIES[heroIdx]]); }
+
+// ── RENDER HELPERS ──
+function renderCard(m, opts={}) {
+  const isWatched = (Store.get('primeHistory',[]).findIndex(h=>h.id===m.id) >= 0);
+  const isWL      = Store.get('primeWatchlist',[]).findIndex(x=>x.id===m.id) >= 0;
+  const isPremium = m.premium && Auth.plan()==='free';
+  const mJson     = JSON.stringify(m).replace(/"/g,'&quot;');
+
+  let topLeft = '';
+  if (isPremium)      topLeft = '<div class="card-premium">👑 Premium</div>';
+  else if (m.badge)   topLeft = `<div class="card-badge">${m.badge}</div>`;
+  else if (m.new)     topLeft = '<div class="card-badge" style="background:#00c853">🆕 New</div>';
+  else if (isWatched) topLeft = '<div class="card-watched">✓ Watched</div>';
+
+  return `
+  <div class="card" onclick="handleCardClick(${mJson})">
+    ${opts.top10 ? `<div class="card-top10">${opts.top10}</div>` : ''}
+    ${topLeft}
+    <div class="card-rating">⭐ ${m.rating}</div>
+    <div class="card-trailer-hover"><video muted loop preload="none" data-src="assets/trailers/${m.video.replace('.mp4','_trailer.mp4')}"></video></div>
+    <img class="card-img" src="${m.img}" alt="${m.title}" loading="lazy">
+    ${isPremium ? `<div class="card-lock"><div class="lock-icon">🔒</div><div class="lock-text">Subscribe to Watch</div></div>` : ''}
+    <div class="card-overlay">
+      <div class="card-title">${m.title}</div>
+      <div class="card-meta">${m.year} • ${m.genre} • ${m.language}</div>
+      <div class="card-actions">
+        <button class="card-btn" onclick="event.stopPropagation();handleCardClick(${mJson})">▶ Play</button>
+        <button class="card-btn ghost" onclick="event.stopPropagation();toggleWatchlist(${mJson},this)">${isWL?'✓':'+'} List</button>
+        <button class="card-btn ghost" onclick="event.stopPropagation();openModal(${mJson})" style="flex:0.5;padding:7px;">ℹ</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderWide(m) {
+  const mJson = JSON.stringify(m).replace(/"/g,'&quot;');
+  return `
+  <div class="wide-card" onclick="handleCardClick(${mJson})">
+    <img src="${m.img}" alt="${m.title}">
+    <div class="wide-card-overlay">
+      <div class="wide-card-title">${m.title}</div>
+      <div class="wide-card-sub">${m.year} • ${m.genre} • ${m.duration}</div>
+    </div>
+  </div>`;
+}
+
+function handleCardClick(movie) {
+  if (movie.premium && Auth.plan()==='free') {
+    if (confirm('This is a Premium title. Upgrade to watch?\n\nGo to Plans page?')) {
+      Transition.navigateTo('plans.html');
+    }
+    return;
+  }
+  playVideo(movie);
+}
+
+// ── ROWS ──
+function initRows() {
+  const sorted = [...MOVIES].sort((a,b)=>b.rating-a.rating);
+  document.getElementById('trendingRow').innerHTML  = MOVIES.map((m,i)=>renderCard(m,{badge:i<3?['🔥 Hot','⭐','Top'][i]:null})).join('');
+  document.getElementById('top10Row').innerHTML     = sorted.map((m,i)=>renderCard(m,{top10:i+1})).join('');
+  document.getElementById('featuredRow').innerHTML  = [...MOVIES].reverse().map(m=>renderWide(m)).join('');
+  document.getElementById('thrillerRow').innerHTML  = MOVIES.filter(m=>m.genre==='Thriller').map(m=>renderCard(m)).join('');
+  document.getElementById('newRow').innerHTML       = MOVIES.filter(m=>m.new||m.year>=2023).map(m=>renderCard(m)).join('');
+  document.getElementById('allViewGrid').innerHTML  = MOVIES.map(m=>renderCard(m)).join('');
+
+  // AI Picks: based on most watched genre
+  const hist = Store.get('primeHistory',[]);
+  const genreCounts = {};
+  hist.forEach(h=>{ const m=MOVIES.find(x=>x.id===h.id); if(m){ genreCounts[m.genre]=(genreCounts[m.genre]||0)+1; }});
+  const topGenre = Object.keys(genreCounts).sort((a,b)=>genreCounts[b]-genreCounts[a])[0] || 'Action';
+  const aiPicks = MOVIES.filter(m=>m.genre===topGenre);
+  document.getElementById('aiRow').innerHTML = (aiPicks.length ? aiPicks : MOVIES).map(m=>renderCard(m)).join('');
+
+  document.getElementById('trendingCount').textContent = `${MOVIES.length} movies`;
+  loadContinueWatching();
+}
+
+function loadContinueWatching() {
+  const history = Store.get('primeHistory',[]);
+  if (!history.length) return;
+  document.getElementById('continueSection').style.display='block';
+  document.getElementById('continueRow').innerHTML = history.slice(0,6).map(h=>{
+    const m=MOVIES.find(x=>x.id===h.id); if(!m) return '';
+    const pct=Math.min(h.progress||20,98);
+    const mJson=JSON.stringify(m).replace(/"/g,'&quot;');
+    return `
+    <div class="continue-card" onclick="playVideo(${mJson})">
+      <img class="continue-thumb" src="${m.img}" alt="${m.title}">
+      <div class="continue-info">
+        <div class="continue-title">${m.title}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="continue-time">${pct}% watched • ${m.duration}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── SCROLL ROW ──
+function scrollRow(id, dir) {
+  const row = document.getElementById(id);
+  if (row) row.scrollBy({ left: dir * 600, behavior: 'smooth' });
+}
+
+// ── SEARCH ──
+let searchHistory = Store.get('primeSearchHistory',[]);
+
+function focusSearch() {
+  document.getElementById('searchInput').focus();
+  showSearchDropdown();
+}
+
+function showSearchDropdown() {
+  if (searchHistory.length === 0) return;
+  const dd = document.getElementById('searchDropdown');
+  dd.innerHTML = `<div class="search-history-label">🕐 Recent Searches</div>` +
+    searchHistory.slice(0,5).map(q=>`
+      <div class="search-dropdown-item" onmousedown="doSearch('${q}')">
+        <span style="color:var(--muted);font-size:0.9rem;">🕐</span>
+        <div class="info"><div class="title">${q}</div></div>
+      </div>
+    `).join('');
+  dd.classList.add('show');
+}
+
+function hideSearchDropdown() {
+  setTimeout(() => document.getElementById('searchDropdown').classList.remove('show'), 200);
+}
+
+function liveSearch(q) {
+  const dd = document.getElementById('searchDropdown');
+  if (!q.trim()) {
+    if (document.getElementById('searchView').style.display !== 'none') showView('home');
+    showSearchDropdown();
+    return;
+  }
+
+  const results = MOVIES.filter(m =>
+    m.title.toLowerCase().includes(q.toLowerCase()) ||
+    m.genre.toLowerCase().includes(q.toLowerCase()) ||
+    m.language.toLowerCase().includes(q.toLowerCase()) ||
+    m.cast.some(c=>c.toLowerCase().includes(q.toLowerCase())) ||
+    m.director.toLowerCase().includes(q.toLowerCase())
+  );
+
+  // Dropdown suggestions
+  dd.innerHTML = results.slice(0,4).map(m=>`
+    <div class="search-dropdown-item" onmousedown="playVideo(${JSON.stringify(m).replace(/"/g,'&quot;')})">
+      <img src="${m.img}" alt="${m.title}">
+      <div class="info"><div class="title">${m.title}</div><div class="sub">${m.year} • ${m.genre}</div></div>
+    </div>
+  `).join('') || '<div class="search-dropdown-item" style="color:var(--muted);">No results</div>';
+  dd.classList.add('show');
+
+  showView('search');
+  document.getElementById('searchViewTitle').textContent = `Results for "${q}"`;
+  document.getElementById('searchViewCount').textContent = `${results.length} movies found`;
+  document.getElementById('searchViewGrid').innerHTML = results.map(m=>renderCard(m)).join('');
+  document.getElementById('searchEmpty').style.display = results.length ? 'none' : 'flex';
+}
+
+function doSearch(q) {
+  document.getElementById('searchInput').value = q;
+  liveSearch(q);
+  // Save to history
+  searchHistory = [q, ...searchHistory.filter(x=>x!==q)].slice(0,10);
+  Store.set('primeSearchHistory', searchHistory);
+}
+
+// ── FILTER / SORT ──
+let activeFilters = { genre:'All', lang:'All', year:'All' };
+let activeSort    = 'rating';
+
+function applyFilter(type, val, el) {
+  activeFilters[type] = val;
+  if (el) {
+    document.querySelectorAll(`.filter-pill[data-fgenre]`).forEach(p=>p.classList.remove('active'));
+    el.classList.add('active');
+  }
+  renderFiltered();
+}
+
+function applySort(key, el) {
+  activeSort = key;
+  document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  renderFiltered();
+}
+
+function renderFiltered() {
+  let results = [...MOVIES];
+  if (activeFilters.genre !== 'All') results = results.filter(m=>m.genre===activeFilters.genre);
+  if (activeFilters.lang  !== 'All') results = results.filter(m=>m.language===activeFilters.lang);
+  if (activeFilters.year  !== 'All') results = results.filter(m=>String(m.year)===activeFilters.year);
+  if (activeSort==='rating') results.sort((a,b)=>b.rating-a.rating);
+  if (activeSort==='year')   results.sort((a,b)=>b.year-a.year);
+  if (activeSort==='title')  results.sort((a,b)=>a.title.localeCompare(b.title));
+  document.getElementById('trendingRow').innerHTML = results.map(m=>renderCard(m)).join('');
+  document.getElementById('trendingCount').textContent = `${results.length} movies`;
+}
+
+function filterGenre(genre) {
+  const results = MOVIES.filter(m=>m.genre===genre);
+  document.getElementById('filterViewTitle').textContent = genre+' Movies';
+  document.getElementById('filterViewCount').textContent = `${results.length} movies`;
+  document.getElementById('filterViewGrid').innerHTML = results.map(m=>renderCard(m)).join('');
+  showView('filter');
+  document.getElementById('mainContent').scrollTop=0;
+}
+
+// ── VIEW SWITCHER ──
+function showView(view) {
+  document.getElementById('homeView').style.display   = view==='home'   ? 'block':'none';
+  document.getElementById('filterView').style.display = view==='filter' ? 'block':'none';
+  document.getElementById('allView').style.display    = view==='all'    ? 'block':'none';
+  document.getElementById('searchView').style.display = view==='search' ? 'block':'none';
+  document.getElementById('heroSection').style.display= (view==='home'||view==='filter') ? 'block':'none';
+  document.getElementById('filterBar').style.display  = view==='home'   ? 'flex':'none';
+  if (view==='home') { document.getElementById('searchInput').value=''; document.getElementById('mainContent').scrollTop=0; }
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  if(view==='home') document.getElementById('nav-home')?.classList.add('active');
+}
+
+// ── WATCHLIST ──
+function addToWatchlist(movie) {
+  let wl = Store.get('primeWatchlist',[]);
+  if (wl.find(m=>m.id===movie.id)) { Toast.warn(`Already in watchlist`); return; }
+  wl.push(movie);
+  Store.set('primeWatchlist',wl);
+  Toast.success(`<strong>${movie.title}</strong> added to watchlist ❤️`);
+  updateWlCount();
+}
+
+function toggleWatchlist(movie, btn) {
+  let wl = Store.get('primeWatchlist',[]);
+  const idx = wl.findIndex(m=>m.id===movie.id);
+  if (idx>=0) { wl.splice(idx,1); Store.set('primeWatchlist',wl); btn.textContent='+ List'; Toast.info('Removed from watchlist'); }
+  else        { wl.push(movie);   Store.set('primeWatchlist',wl); btn.textContent='✓ List'; Toast.success(`${movie.title} added ❤️`); }
+  updateWlCount();
+}
+
+// ── PLAY ──
+function playVideo(movie) {
+  let hist = Store.get('primeHistory',[]);
+  const ei = hist.findIndex(h=>h.id===movie.id);
+  const entry = { id:movie.id, progress: ei>=0 ? hist[ei].progress : Math.floor(Math.random()*50+10), lastWatched: new Date().toISOString() };
+  if (ei>=0) hist.splice(ei,1);
+  hist.unshift(entry);
+  hist = hist.slice(0,20);
+  Store.set('primeHistory', hist);
+  Store.set('primeCurrentMovie', movie);
+  // Analytics
+  let stats = Store.get('primeStats',{});
+  stats[movie.id] = (stats[movie.id]||0)+1;
+  Store.set('primeStats',stats);
+  Transition.navigateTo('player.html');
+}
+
+// ── MOVIE MODAL (#6) ──
+function openModal(movie) {
+  const m=movie;
+  document.getElementById('modalImg').src  = m.img;
+  document.getElementById('modalTitle').textContent = m.title;
+  document.getElementById('modalDesc').textContent  = m.desc;
+  document.getElementById('modalMeta').innerHTML = `
+    <span class="rating">⭐ ${m.rating}</span>
+    <span class="tag">${m.year}</span>
+    <span class="tag">${m.genre}</span>
+    <span class="tag">${m.language}</span>
+    <span class="tag">${m.duration}</span>
+    ${m.premium?'<span class="tag" style="background:rgba(255,215,0,0.15);color:var(--gold);">👑 Premium</span>':''}
+  `;
+  document.getElementById('modalCast').innerHTML = `
+    <h4>Director</h4><p style="margin-bottom:12px;">${m.director}</p>
+    <h4>Cast</h4><p>${m.cast.join(' • ')}</p>
+  `;
+  // User rating
+  const savedRating = Store.get(`primeRating_${m.id}`,0);
+  document.getElementById('userRating').innerHTML = [1,2,3,4,5].map(i=>`
+    <span class="star-btn ${i<=savedRating?'active':''}" onclick="rateMovie(${m.id},${i})">★</span>
+  `).join('');
+
+  const mJson = JSON.stringify(m).replace(/"/g,'&quot;');
+  document.getElementById('modalActions').innerHTML = `
+    <button class="btn-play" onclick="closeModal(true);handleCardClick(${mJson})">▶ Play Now</button>
+    <button class="btn-ghost" onclick="addToWatchlist(${mJson});closeModal(true)">❤️ Watchlist</button>
+    <button class="btn-ghost" onclick="downloadMovie(${mJson});closeModal(true)">⬇️ Download</button>
+  `;
+  document.getElementById('movieModal').style.display='flex';
+  document.body.style.overflow='hidden';
+}
+
+function closeModal(force) {
+  if (force===true || force?.target===document.getElementById('movieModal')) {
+    document.getElementById('movieModal').style.display='none';
+    document.body.style.overflow='';
+  }
+}
+
+function rateMovie(id, stars) {
+  Store.set(`primeRating_${id}`, stars);
+  document.querySelectorAll('.star-btn').forEach((s,i)=>s.classList.toggle('active',i<stars));
+  Toast.success(`Rated ${stars} star${stars>1?'s':''}!`);
+}
+
+// ── DOWNLOAD (#47) ──
+function downloadMovie(movie) {
+  let dl = Store.get('primeDownloads',[]);
+  if (dl.find(d=>d.id===movie.id)) { Toast.warn('Already downloaded'); return; }
+  dl.push({...movie, downloadedAt: new Date().toISOString()});
+  Store.set('primeDownloads', dl);
+  Toast.success(`⬇️ ${movie.title} saved for offline viewing`);
+}
+
+// ── INIT ──
+window.onload = function() {
+  initHero();
+  initRows();
+  // Skeleton briefly shown then replaced
+  Skeleton.injectStyle();
+};
+</script>
+</body>
+</html>

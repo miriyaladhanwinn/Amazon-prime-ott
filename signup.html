@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prime OTT — Create Account</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; overflow:hidden; position:relative; }
+    .bg-art { position:fixed; inset:0; background:radial-gradient(ellipse 80% 60% at 20% 50%,rgba(0,212,232,0.07),transparent 60%),radial-gradient(ellipse 60% 80% at 80% 20%,rgba(0,100,140,0.08),transparent 60%),var(--bg); z-index:0; }
+    .card { position:relative; z-index:10; width:100%; max-width:460px; padding:48px 42px; background:rgba(8,16,24,0.92); border:1px solid var(--border); border-radius:20px; backdrop-filter:blur(24px); box-shadow:0 32px 80px rgba(0,0,0,0.5); }
+    .card h2 { font-family:'Bebas Neue',sans-serif; font-size:2.4rem; letter-spacing:2px; margin-bottom:6px; }
+    .card p.sub { color:var(--muted); font-size:0.9rem; margin-bottom:30px; }
+    .top-logo { position:fixed; top:28px; left:36px; z-index:10; font-family:'Bebas Neue',sans-serif; font-size:1.8rem; letter-spacing:3px; color:var(--teal); }
+    .top-logo span { color:white; }
+    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .error-msg,.success-msg { border-radius:8px; padding:10px 14px; font-size:0.85rem; margin-bottom:14px; display:none; }
+    .error-msg { background:rgba(255,60,60,0.12); border:1px solid rgba(255,60,60,0.3); color:#ff7070; }
+    .error-msg.show,.success-msg.show { display:block; }
+    .success-msg { background:rgba(0,212,232,0.12); border:1px solid rgba(0,212,232,0.3); color:var(--teal); }
+    .strength { height:3px; border-radius:2px; background:var(--border); overflow:hidden; margin-top:7px; }
+    .strength-bar { height:100%; width:0; border-radius:2px; transition:width 0.3s,background 0.3s; }
+    .strength-label { font-size:0.72rem; color:var(--muted); margin-top:4px; }
+    .login-link { text-align:center; font-size:0.88rem; color:var(--muted); margin-top:20px; }
+    .login-link a { color:var(--teal); text-decoration:none; font-weight:600; }
+    .avatar-picker { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
+    .av-opt { width:44px; height:44px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:1.3rem; border:2px solid transparent; transition:all 0.2s; }
+    .av-opt:hover,.av-opt.selected { border-color:var(--teal); transform:scale(1.1); }
+  </style>
+</head>
+<body>
+  <div id="splashScreen"><div class="splash-logo">PRIME OTT</div></div>
+  <div class="bg-art"></div>
+  <div class="top-logo">PRIME <span>OTT</span></div>
+  <div class="card page-enter">
+    <h2>Create Account</h2>
+    <p class="sub">Join millions watching the best content</p>
+    <div class="error-msg" id="errorMsg"></div>
+    <div class="success-msg" id="successMsg">🎉 Account created! Redirecting...</div>
+    <div class="field">
+      <label>Choose Avatar</label>
+      <div class="avatar-picker" id="avatarPicker">
+        <div class="av-opt selected" data-av="🎬" style="background:linear-gradient(135deg,#00d4e8,#0099b8);">🎬</div>
+        <div class="av-opt" data-av="🎭" style="background:linear-gradient(135deg,#ff6b6b,#c0392b);">🎭</div>
+        <div class="av-opt" data-av="🦁" style="background:linear-gradient(135deg,#ffd700,#f39c12);">🦁</div>
+        <div class="av-opt" data-av="🚀" style="background:linear-gradient(135deg,#a855f7,#7c3aed);">🚀</div>
+        <div class="av-opt" data-av="🎵" style="background:linear-gradient(135deg,#00c853,#1b5e20);">🎵</div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>First Name</label><input type="text" id="firstName" placeholder="Rahul"></div>
+      <div class="field"><label>Last Name</label><input type="text" id="lastName" placeholder="Sharma"></div>
+    </div>
+    <div class="field"><label>Email Address</label><input type="email" id="email" placeholder="you@example.com"></div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Min 6 characters" oninput="checkStrength(this.value)">
+      <div class="strength"><div class="strength-bar" id="strengthBar"></div></div>
+      <div class="strength-label" id="strengthLabel"></div>
+    </div>
+    <div class="field"><label>Confirm Password</label><input type="password" id="confirm" placeholder="Repeat password"></div>
+    <button class="btn-teal" style="width:100%;padding:14px;" onclick="signup()">Create Account</button>
+    <div class="login-link">Already have an account? <a href="login.html">Sign in</a></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    if (Auth.isLoggedIn()) window.location.href='index.html';
+    setTimeout(() => { const s=document.getElementById('splashScreen'); if(s){s.style.opacity='0'; setTimeout(()=>s.remove(),600);} }, 1200);
+
+    let selectedAv = '🎬';
+    document.getElementById('avatarPicker').addEventListener('click', e => {
+      const opt = e.target.closest('.av-opt');
+      if (!opt) return;
+      document.querySelectorAll('.av-opt').forEach(o=>o.classList.remove('selected'));
+      opt.classList.add('selected');
+      selectedAv = opt.dataset.av;
+    });
+
+    const levels=[{w:'20%',c:'#ff4444',l:'Weak'},{w:'45%',c:'#ff9800',l:'Fair'},{w:'70%',c:'#ffd700',l:'Good'},{w:'100%',c:'#00c853',l:'Strong'}];
+    function checkStrength(v){
+      const bar=document.getElementById('strengthBar'), lbl=document.getElementById('strengthLabel');
+      let s=0; if(v.length>=6)s++; if(v.length>=10)s++; if(/[A-Z]/.test(v))s++; if(/[0-9!@#$]/.test(v))s++;
+      if(!v){bar.style.width='0';lbl.textContent='';return;}
+      const lvl=levels[Math.min(s,3)]; bar.style.width=lvl.w; bar.style.background=lvl.c; lbl.textContent=lvl.l; lbl.style.color=lvl.c;
+    }
+
+    function signup(){
+      const fn=document.getElementById('firstName').value.trim(); const ln=document.getElementById('lastName').value.trim();
+      const email=document.getElementById('email').value.trim(); const pw=document.getElementById('password').value; const conf=document.getElementById('confirm').value;
+      const err=document.getElementById('errorMsg'); const suc=document.getElementById('successMsg'); err.classList.remove('show');
+      if(!fn||!email||!pw){err.textContent='Please fill all required fields.';err.classList.add('show');return;}
+      if(pw.length<6){err.textContent='Password must be at least 6 characters.';err.classList.add('show');return;}
+      if(pw!==conf){err.textContent='Passwords do not match.';err.classList.add('show');return;}
+      Store.set('primeUser',{name:fn+' '+ln,email,password:pw,avatar:selectedAv,joined:new Date().toISOString()});
+      Store.set('primePlan','free');
+      Confetti.fire();
+      suc.classList.add('show');
+      setTimeout(()=>window.location.href='login.html',2000);
+    }
+    document.addEventListener('keydown',e=>{if(e.key==='Enter')signup();});
+  </script>
+</body>
+</html>

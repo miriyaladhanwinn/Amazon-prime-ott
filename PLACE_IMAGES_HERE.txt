@@ -1,0 +1,10 @@
+Place your image files in this folder:
+
+- kgf.jpg
+- rrr.jpg
+- leo.jpg
+- pushpa.jpg
+- jailer.jpg
+- vikram.jpg
+- logo.png
+- amrita.png (optional)

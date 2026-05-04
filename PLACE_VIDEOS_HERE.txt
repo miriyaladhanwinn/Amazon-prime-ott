@@ -1,0 +1,11 @@
+Place your .mp4 video files in this folder:
+
+- kgf.mp4
+- rrr.mp4
+- leo.mp4
+- pushpa.mp4
+- jailer.mp4
+- vikram.mp4
+
+The streaming server will automatically serve them at:
+http://localhost:3001/video/<filename>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><title>Prime OTT — Settings</title>
+  <link rel="stylesheet" href="css/global.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><span>PRIME</span> <span style="color:white">OTT</span></div>
+  <div class="nav-section">
+    <a class="nav-item" onclick="Transition.navigateTo('index.html')"><span class="icon">🏠</span> Home</a>
+    <a class="nav-item" onclick="Transition.navigateTo('plans.html')"><span class="icon">💎</span> Plans</a>
+    <a class="nav-item active"><span class="icon">⚙️</span> Settings</a>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="user-pill">
+      <div class="avatar" id="av">U</div>
+      <div class="user-info"><div class="user-name" id="uname">User</div><div class="user-plan" id="uplan">Free</div></div>
+      <div class="logout-btn" onclick="Auth.logout()">⏏</div>
+    </div>
+  </div>
+</aside>
+<main class="main page-enter">
+  <div class="topbar"><div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:3px;">Settings ⚙️</div></div>
+  <div class="settings-layout">
+    <!-- NAV -->
+    <div class="settings-nav">
+      <div class="settings-nav-item active" onclick="showTab('account',this)">👤 Account</div>
+      <div class="settings-nav-item" onclick="showTab('playback',this)">▶️ Playback</div>
+      <div class="settings-nav-item" onclick="showTab('parental',this)">🔒 Parental Controls</div>
+      <div class="settings-nav-item" onclick="showTab('language',this)">🌐 Language</div>
+      <div class="settings-nav-item" onclick="showTab('notifications',this)">🔔 Notifications</div>
+      <div class="settings-nav-item" onclick="showTab('about',this)">ℹ️ About</div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="settings-content">
+
+      <!-- ACCOUNT -->
+      <div id="tab-account" class="settings-section">
+        <h3>Account Settings</h3>
+        <div style="display:flex;align-items:center;gap:20px;padding:20px;background:var(--card-bg);border:1px solid var(--border);border-radius:14px;margin-bottom:24px;">
+          <div class="avatar" id="bigAv" style="width:64px;height:64px;font-size:1.6rem;border-radius:14px;"></div>
+          <div>
+            <div style="font-size:1.1rem;font-weight:600;" id="dispName">—</div>
+            <div style="color:var(--muted);font-size:.85rem;" id="dispEmail">—</div>
+            <div style="margin-top:4px;" id="dispPlan"></div>
+          </div>
+          <button class="btn-ghost" style="margin-left:auto;font-size:.85rem;" onclick="Transition.navigateTo('profiles.html')">Switch Profile</button>
+        </div>
+        <div class="field"><label>Display Name</label><input class="settings-input" id="nameInput" placeholder="Your name"></div>
+        <div class="field"><label>Email</label><input class="settings-input" id="emailInput" type="email" placeholder="email@example.com"></div>
+        <div class="field"><label>New Password</label><input class="settings-input" id="pwInput" type="password" placeholder="Leave blank to keep current"></div>
+        <div style="display:flex;gap:12px;margin-top:8px;">
+          <button class="btn-teal" onclick="saveAccount()">Save Changes</button>
+          <button class="btn-ghost" style="font-size:.9rem;" onclick="if(confirm('Sign out of all devices?'))Auth.logout()">Sign Out All Devices</button>
+        </div>
+      </div>
+
+      <!-- PLAYBACK -->
+      <div id="tab-playback" class="settings-section" style="display:none;">
+        <h3>Playback Settings</h3>
+        <div class="settings-row">
+          <div><div>Autoplay Next</div><div class="sub">Automatically play next movie when current ends</div></div>
+          <div class="toggle-switch" id="autoplayToggle" onclick="toggleSetting('autoplay',this)"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="settings-row">
+          <div><div>Data Saver Mode</div><div class="sub">Stream at 480p to save mobile data</div></div>
+          <div class="toggle-switch" id="dataSaverToggle" onclick="toggleSetting('dataSaver',this)"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="settings-row">
+          <div><div>Dark Mode</div><div class="sub">Toggle between dark and light interface</div></div>
+          <div class="toggle-switch on" id="themeToggle" onclick="Theme.toggle();this.classList.toggle('on')"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="settings-row">
+          <div><div>Default Quality</div><div class="sub">Select streaming quality</div></div>
+          <select class="settings-input" style="width:auto;" onchange="Store.set('primeQuality',this.value);Toast.success('Quality saved')">
+            <option value="auto" selected>Auto</option>
+            <option value="4K">4K Ultra HD</option>
+            <option value="1080p">1080p HD</option>
+            <option value="720p">720p</option>
+            <option value="480p">480p</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div><div>Skip Intro</div><div class="sub">Show skip intro button during playback</div></div>
+          <div class="toggle-switch on" id="skipIntroToggle" onclick="toggleSetting('skipIntro',this)"><div class="toggle-knob"></div></div>
+        </div>
+      </div>
+
+      <!-- PARENTAL -->
+      <div id="tab-parental" class="settings-section" style="display:none;">
+        <h3>Parental Controls</h3>
+        <div class="settings-row">
+          <div><div>Enable Parental Controls</div><div class="sub">Require PIN for restricted content</div></div>
+          <div class="toggle-switch" id="parentalToggle" onclick="toggleParental(this)"><div class="toggle-knob"></div></div>
+        </div>
+        <div id="parentalOptions" style="display:none">
+          <div class="field" style="margin-top:16px;"><label>PIN (4 digits)</label><input class="settings-input" id="pinInput" type="password" maxlength="4" placeholder="••••" style="width:120px;"></div>
+          <div class="field">
+            <label>Maximum Content Rating</label>
+            <select class="settings-input" style="width:auto;" onchange="Store.set('primeParentalRating',this.value)">
+              <option value="U">U — Universal</option>
+              <option value="UA">UA — Parental Guidance</option>
+              <option value="A" selected>A — Adults Only</option>
+            </select>
+          </div>
+          <button class="btn-teal" onclick="saveParental()">Save Parental Settings</button>
+        </div>
+      </div>
+
+      <!-- LANGUAGE -->
+      <div id="tab-language" class="settings-section" style="display:none;">
+        <h3>Language Preferences</h3>
+        <div class="settings-row">
+          <div><div>Content Language</div><div class="sub">Show content in your preferred language</div></div>
+          <select class="settings-input" style="width:auto;" onchange="Store.set('primeLang',this.value);Toast.success('Language preference saved')">
+            <option value="All">All Languages</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Tamil">Tamil</option>
+            <option value="Telugu">Telugu</option>
+            <option value="Kannada">Kannada</option>
+            <option value="Malayalam">Malayalam</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div><div>Subtitle Language</div><div class="sub">Default subtitle language in player</div></div>
+          <select class="settings-input" style="width:auto;" onchange="Store.set('primeSubLang',this.value);Toast.success('Subtitle language saved')">
+            <option value="off">Off</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+            <option value="ta">Tamil</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- NOTIFICATIONS -->
+      <div id="tab-notifications" class="settings-section" style="display:none;">
+        <h3>Notification Settings</h3>
+        <div class="settings-row">
+          <div><div>New Content Alerts</div><div class="sub">Get notified when new movies are added</div></div>
+          <div class="toggle-switch on" onclick="toggleSetting('notifNew',this)"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="settings-row">
+          <div><div>Resume Reminders</div><div class="sub">Remind me to finish watching</div></div>
+          <div class="toggle-switch on" onclick="toggleSetting('notifResume',this)"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="settings-row">
+          <div><div>Promotional Offers</div><div class="sub">Deals and subscription offers</div></div>
+          <div class="toggle-switch" onclick="toggleSetting('notifPromo',this)"><div class="toggle-knob"></div></div>
+        </div>
+      </div>
+
+      <!-- ABOUT -->
+      <div id="tab-about" class="settings-section" style="display:none;">
+        <h3>About Prime OTT</h3>
+        <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:24px;">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:3px;color:var(--teal);margin-bottom:8px;">PRIME OTT</div>
+          <div style="color:var(--muted);font-size:.85rem;line-height:1.8;">
+            Version 2.0.0 God Mode<br>
+            Built with Electron + Express.js<br>
+            Amrita Vishwa Vidyapeetham Project<br><br>
+            64 Features • Full-Stack • Desktop App
+          </div>
+        </div>
+        <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="btn-ghost" onclick="Toast.info('Checking for updates...')">🔄 Check for Updates</button>
+          <button class="btn-ghost" onclick="if(confirm('Clear all app data?')){localStorage.clear();Toast.success('Data cleared');Auth.logout();}">🗑 Clear App Data</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script>
+if (!Auth.isLoggedIn()) window.location.href='login.html';
+const n=Auth.name(); const u=Auth.user(); const plan=Auth.plan();
+document.getElementById('uname').textContent=n;
+document.getElementById('av').textContent=u.avatar||n.charAt(0).toUpperCase();
+document.getElementById('bigAv').textContent=u.avatar||n.charAt(0).toUpperCase();
+document.getElementById('uplan').textContent=plan==='premium'?'👑 Premium':plan==='basic'?'✨ Basic':'🎬 Free';
+document.getElementById('dispName').textContent=n;
+document.getElementById('dispEmail').textContent=u.email||'—';
+document.getElementById('dispPlan').innerHTML=`<span style="font-size:.75rem;padding:3px 10px;background:rgba(0,212,232,.1);border:1px solid var(--teal);border-radius:4px;color:var(--teal);">${plan.toUpperCase()}</span>`;
+document.getElementById('nameInput').value=n;
+document.getElementById('emailInput').value=u.email||'';
+
+// Init toggles from stored settings
+['autoplay','dataSaver','skipIntro'].forEach(k=>{ if(Store.get('prime_'+k,true)) document.getElementById(k+'Toggle')?.classList.add('on'); });
+if(Store.get('primeParentalEnabled',false)){ document.getElementById('parentalToggle').classList.add('on'); document.getElementById('parentalOptions').style.display='block'; }
+
+function showTab(id,el){
+  document.querySelectorAll('[id^="tab-"]').forEach(t=>t.style.display='none');
+  document.querySelectorAll('.settings-nav-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('tab-'+id).style.display='block';
+  el.classList.add('active');
+}
+function toggleSetting(key,el){ const on=el.classList.toggle('on'); Store.set('prime_'+key,on); Toast.info(key+' '+(on?'enabled':'disabled')); }
+function saveAccount(){
+  const name=document.getElementById('nameInput').value.trim(); const email=document.getElementById('emailInput').value.trim(); const pw=document.getElementById('pwInput').value;
+  if(!name||!email){ Toast.error('Name and email required'); return; }
+  const user=Store.get('primeUser',{}); user.name=name; user.email=email; if(pw) user.password=pw;
+  Store.set('primeUser',user); Store.set('primeUserName',name.split(' ')[0]);
+  Toast.success('Account settings saved ✓');
+}
+function toggleParental(el){ const on=el.classList.toggle('on'); Store.set('primeParentalEnabled',on); document.getElementById('parentalOptions').style.display=on?'block':'none'; }
+function saveParental(){ const pin=document.getElementById('pinInput').value; if(pin&&pin.length===4){ Store.set('primeParentalPin',pin); Toast.success('Parental controls saved ✓'); } else { Toast.error('Enter a valid 4-digit PIN'); } }
+</script>
+</body>
+</html>

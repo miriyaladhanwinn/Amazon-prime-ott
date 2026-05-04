@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prime OTT — Sign In</title>
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; overflow:hidden; position:relative; }
+    .bg-reel { position:fixed; inset:0; z-index:0; }
+    .bg-slide { position:absolute; inset:0; background-size:cover; background-position:center; opacity:0; transition:opacity 1.5s ease; animation:kenburns 9s ease-in-out infinite alternate; }
+    .bg-slide.active { opacity:1; }
+    @keyframes kenburns { from{transform:scale(1.04);} to{transform:scale(1.13);} }
+    .bg-overlay { position:fixed; inset:0; background:linear-gradient(to right,rgba(5,10,15,0.94) 35%,rgba(5,10,15,0.4)),linear-gradient(to top,rgba(5,10,15,0.96) 0%,transparent 60%); z-index:1; }
+    .top-logo { position:fixed; top:28px; left:36px; z-index:10; font-family:'Bebas Neue',sans-serif; font-size:1.8rem; letter-spacing:3px; color:var(--teal); }
+    .top-logo span { color:white; }
+    .login-card { position:relative; z-index:10; width:100%; max-width:420px; padding:48px 42px; background:rgba(8,16,24,0.88); border:1px solid var(--border); border-radius:20px; backdrop-filter:blur(24px); box-shadow:0 32px 80px rgba(0,0,0,0.6); }
+    .login-card h2 { font-family:'Bebas Neue',sans-serif; font-size:2.4rem; letter-spacing:2px; margin-bottom:6px; }
+    .login-card p.sub { color:var(--muted); font-size:0.9rem; margin-bottom:32px; }
+    .error-msg { background:rgba(255,60,60,0.12); border:1px solid rgba(255,60,60,0.3); border-radius:8px; padding:10px 14px; font-size:0.85rem; color:#ff7070; margin-bottom:14px; display:none; }
+    .error-msg.show { display:block; }
+    .forgot { text-align:right; margin-top:-10px; margin-bottom:16px; }
+    .forgot a { font-size:0.82rem; color:var(--teal); text-decoration:none; }
+    .divider { display:flex; align-items:center; gap:12px; margin:24px 0; color:var(--muted); font-size:0.8rem; }
+    .divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--border); }
+    .signup-link { text-align:center; font-size:0.88rem; color:var(--muted); margin-top:20px; }
+    .signup-link a { color:var(--teal); text-decoration:none; font-weight:600; }
+    .now-streaming { position:fixed; bottom:36px; right:36px; z-index:10; text-align:right; }
+    .now-streaming .label { font-size:0.65rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
+    .movie-name { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; letter-spacing:2px; color:white; opacity:0; transform:translateY(10px); transition:opacity 0.5s,transform 0.5s; }
+    .movie-name.show { opacity:1; transform:translateY(0); }
+    .pw-wrap { position:relative; }
+    .pw-toggle { position:absolute; right:14px; top:50%; transform:translateY(-50%); cursor:pointer; color:var(--muted); user-select:none; }
+  </style>
+</head>
+<body>
+  <div id="splashScreen"><div class="splash-logo">PRIME OTT</div></div>
+  <div class="bg-reel" id="bgReel"></div>
+  <div class="bg-overlay"></div>
+  <div class="top-logo">PRIME <span>OTT</span></div>
+  <div class="now-streaming">
+    <div class="label">Now Streaming</div>
+    <div class="movie-name" id="movieName">KGF CHAPTER 2</div>
+  </div>
+  <div class="login-card page-enter">
+    <h2>Welcome Back</h2>
+    <p class="sub">Sign in to continue watching</p>
+    <div class="error-msg" id="errorMsg"></div>
+    <div class="field">
+      <label>Email Address</label>
+      <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <div class="pw-wrap">
+        <input type="password" id="password" placeholder="••••••••" style="padding-right:44px;">
+        <span class="pw-toggle" onclick="togglePw()">👁</span>
+      </div>
+    </div>
+    <div class="forgot"><a href="#" onclick="forgotPassword(event)">Forgot password?</a></div>
+    <button class="btn-teal" style="width:100%;padding:14px;" onclick="login()">Sign In</button>
+    <div class="divider">or</div>
+    <div class="signup-link">New to Prime OTT? <a href="signup.html">Create account</a></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    if (Auth.isLoggedIn()) { window.location.href='index.html'; }
+    setTimeout(() => { const s=document.getElementById('splashScreen'); if(s){s.style.opacity='0'; setTimeout(()=>s.remove(),600);} }, 1400);
+    const reel=document.getElementById('bgReel'); const nameEl=document.getElementById('movieName'); let cur=0;
+    MOVIES.forEach((m,i)=>{ const d=document.createElement('div'); d.className='bg-slide'+(i===0?' active':''); d.style.backgroundImage=`url('${m.img}')`; reel.appendChild(d); });
+    nameEl.classList.add('show');
+    setInterval(()=>{ document.querySelectorAll('.bg-slide')[cur].classList.remove('active'); cur=(cur+1)%MOVIES.length; document.querySelectorAll('.bg-slide')[cur].classList.add('active'); nameEl.classList.remove('show'); setTimeout(()=>{ nameEl.textContent=MOVIES[cur].title.toUpperCase(); nameEl.classList.add('show'); },300); },5500);
+    function togglePw(){ const i=document.getElementById('password'); i.type=i.type==='password'?'text':'password'; }
+    function forgotPassword(e){ e.preventDefault(); const email=prompt('Enter your registered email:'); if(!email) return; if(Store.get('primeUser')?.email===email){ alert('Demo: Your password is unchanged. Check your email in a real app.'); } else { alert('No account found.'); } }
+    function login(){
+      const email=document.getElementById('email').value.trim(); const pw=document.getElementById('password').value; const err=document.getElementById('errorMsg'); err.classList.remove('show');
+      if(!email||!pw){err.textContent='Please enter email and password.';err.classList.add('show');return;}
+      const user=Store.get('primeUser');
+      if(user&&email===user.email&&pw===user.password){ Store.set('primeLoggedIn',true); Store.set('primeUserName',user.name||email.split('@')[0]); window.location.href='index.html'; }
+      else { err.textContent='Invalid email or password.'; err.classList.add('show'); }
+    }
+    document.addEventListener('keydown',e=>{ if(e.key==='Enter') login(); });
+  </script>
+</body>
+</html>

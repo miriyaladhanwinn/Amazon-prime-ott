@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Large media files — add your own locally (see README)
+streaming/videos/*.mp4
+Frontend/assets/*.jpg
+Frontend/assets/*.png
+!Frontend/assets/logo.png
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Electron build output
+dist/
+out/
+
+# Environment
+.env
+.env.local
